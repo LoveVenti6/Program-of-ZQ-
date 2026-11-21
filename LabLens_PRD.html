@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LabLens · 实验数据小助手 — 产品需求文档</title>
+<style>
+  :root{
+    --bg:#f5f6f8;
+    --surface:#ffffff;
+    --ink:#1b1f24;
+    --ink-2:#3d4652;
+    --muted:#6b7480;
+    --line:#e4e8ee;
+    --accent:#1d4ed8;
+    --accent-soft:#e9efff;
+    --teal:#0f766e;
+    --warn-bg:#fff8e6;
+    --warn-line:#f0dfae;
+    --warn-ink:#6f5200;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+    font-size:15px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  .layout{display:flex;align-items:flex-start;}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    position:sticky;top:0;flex:0 0 256px;width:256px;height:100vh;
+    background:#fff;border-right:1px solid var(--line);
+    padding:28px 20px;overflow-y:auto;
+  }
+  .side-brand{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+  .logo{
+    width:30px;height:30px;border-radius:8px;flex:0 0 30px;
+    background:linear-gradient(135deg,#1d4ed8,#0f766e);
+    color:#fff;font-weight:700;font-size:13px;
+    display:flex;align-items:center;justify-content:center;letter-spacing:.5px;
+  }
+  .side-brand b{font-size:15px;letter-spacing:.2px;}
+  .side-sub{font-size:12px;color:var(--muted);margin:0 0 22px 40px;}
+  .toc{list-style:none;margin:0;padding:0;font-size:13.5px;}
+  .toc li{margin:1px 0;}
+  .toc a{
+    display:block;padding:6px 10px;border-radius:7px;color:var(--ink-2);
+    text-decoration:none;border-left:2px solid transparent;
+  }
+  .toc a:hover{background:#f2f4f7;color:var(--ink);}
+  .toc a.active{background:var(--accent-soft);color:var(--accent);border-left-color:var(--accent);font-weight:600;}
+  .toc .sub{padding-left:20px;font-size:12.8px;}
+  .side-meta{
+    margin-top:26px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--muted);line-height:1.7;
+  }
+
+  /* ---------- main ---------- */
+  .main{flex:1;min-width:0;max-width:980px;margin:0 auto;padding:46px 44px 120px;}
+  .hero{
+    background:
+      radial-gradient(900px 240px at 100% 0%,rgba(29,78,216,.10),transparent 60%),
+      radial-gradient(700px 220px at 0% 100%,rgba(15,118,110,.09),transparent 60%),
+      #fff;
+    border:1px solid var(--line);border-radius:16px;
+    padding:34px 36px 30px;
+  }
+  .hero .eyebrow{font-size:12.5px;letter-spacing:.12em;color:var(--accent);font-weight:700;text-transform:uppercase;}
+  .hero h1{font-size:34px;line-height:1.25;margin:10px 0 8px;letter-spacing:-.02em;}
+  .hero h1 small{display:block;font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:8px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
+  .chip{
+    font-size:12.5px;padding:5px 11px;border-radius:999px;
+    background:#f2f4f7;color:var(--ink-2);border:1px solid var(--line);
+  }
+  .chip.blue{background:var(--accent-soft);color:var(--accent);border-color:#d4e0ff;}
+
+  section{margin-top:58px;scroll-margin-top:20px;}
+  h2{
+    font-size:23px;letter-spacing:-.01em;margin:0 0 6px;
+    display:flex;align-items:baseline;gap:12px;
+  }
+  h2 .no{
+    font:700 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--accent);background:var(--accent-soft);
+    padding:5px 8px;border-radius:7px;
+  }
+  h3{font-size:16.5px;margin:30px 0 8px;letter-spacing:-.01em;}
+  h4{font-size:14.5px;margin:18px 0 6px;color:var(--ink);}
+  p{margin:8px 0;}
+  .lede{color:var(--ink-2);font-size:15.5px;}
+  .muted{color:var(--muted);}
+  .small{font-size:13px;}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.8px;background:#fff;}
+  th,td{padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;}
+  thead th{background:#f3f5f8;font-weight:650;color:var(--ink-2);font-size:12.8px;letter-spacing:.02em;}
+  tbody tr:last-child td{border-bottom:none;}
+  table.bordered{border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  td.num{font-variant-numeric:tabular-nums;white-space:nowrap;}
+
+  .card{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:20px 22px;margin:14px 0;
+  }
+  .card.tight{padding:16px 18px;}
+  .req{border-left:3px solid var(--accent);}
+  .req-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:2px;}
+  .req-head h3{margin:0;font-size:16.5px;}
+  .id-chip{
+    font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:var(--accent-soft);color:var(--accent);
+    padding:5px 8px;border-radius:6px;
+  }
+  .prio{font-size:11.5px;font-weight:700;color:var(--teal);background:#e6f5f2;border-radius:999px;padding:3px 9px;}
+  .label{font-weight:650;color:var(--ink);margin-top:15px;font-size:13.8px;letter-spacing:.01em;}
+  ul,ol{margin:6px 0 0;padding-left:21px;}
+  li{margin:4px 0;}
+
+  .note{
+    background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);
+    border-radius:10px;padding:12px 16px;margin:14px 0;font-size:13.6px;
+  }
+  .callout{
+    background:#f2f7ff;border:1px solid #d8e4ff;color:#1e3a8a;
+    border-radius:10px;padding:12px 16px;margin:14px 0;font-size:13.6px;
+  }
+
+  /* flow */
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:16px 0 6px;}
+  .step{
+    background:#fff;border:1px solid #dde3ea;border-radius:10px;
+    padding:9px 13px;font-size:13.5px;font-weight:550;color:var(--ink-2);
+    display:flex;align-items:center;gap:8px;
+  }
+  .step .n{
+    width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;
+    font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 20px;
+  }
+  .arrow{color:#aab2bd;font-size:15px;}
+
+  /* demo */
+  .demo{
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    overflow:hidden;margin:18px 0;
+  }
+  .demo-head{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:15px 20px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#fbfcfe,#f7f9fc);
+  }
+  .demo-badge{
+    font-size:11.5px;font-weight:700;letter-spacing:.06em;
+    background:#e6f5f2;color:var(--teal);border-radius:999px;padding:4px 10px;
+  }
+  .demo-note{font-size:12.5px;color:var(--muted);}
+  .demo-body{padding:20px;}
+  .demo-controls{display:flex;flex-wrap:wrap;gap:16px 22px;margin-bottom:18px;}
+  .field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted);font-weight:600;}
+  .field select{
+    font:inherit;font-size:13.5px;font-weight:500;color:var(--ink);
+    padding:8px 34px 8px 11px;border:1px solid #d6dce4;border-radius:9px;background:#fff;
+    appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%236b7480' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 12px center;
+    cursor:pointer;min-width:190px;
+  }
+  .field select:focus{outline:2px solid #c7d6ff;outline-offset:1px;}
+  .switch{
+    display:flex;align-items:center;gap:9px;font-size:13.2px;color:var(--ink-2);
+    font-weight:500;align-self:flex-end;padding-bottom:8px;cursor:pointer;user-select:none;
+  }
+  .switch input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;}
+  .chart-wrap{
+    border:1px solid var(--line);border-radius:11px;background:#fff;
+    padding:6px 8px 2px;
+  }
+  .chart-wrap svg{display:block;width:100%;height:auto;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.3px;color:var(--muted);padding:6px 8px 8px;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .dot.pt{background:#1d4ed8;}
+  .dot.out{background:#dc2626;}
+  .dot.line{width:16px;height:3px;border-radius:2px;background:#0f766e;}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:14px;}
+  .stat{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+  .stat .k{font-size:11.5px;color:var(--muted);letter-spacing:.02em;}
+  .stat .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px;}
+  .stat .v small{font-size:11.5px;font-weight:500;color:var(--muted);margin-left:3px;}
+  .interp{
+    margin-top:14px;background:#f2f7ff;border:1px solid #d8e4ff;border-radius:11px;
+    padding:14px 17px;font-size:13.8px;color:#1e3a8a;
+  }
+  .interp b{color:#12296b;}
+  .interp p{margin:5px 0;}
+  .interp .t{font-size:11.5px;font-weight:700;letter-spacing:.08em;color:#3b5bb5;text-transform:uppercase;margin-bottom:6px;}
+
+  /* state table badges */
+  .state{font-size:12px;font-weight:650;padding:2px 9px;border-radius:999px;white-space:nowrap;}
+  .s-empty{background:#eef0f3;color:#57606b;}
+  .s-load{background:#e9efff;color:#1d4ed8;}
+  .s-ready{background:#e6f5f2;color:#0f766e;}
+  .s-fail{background:#fdecec;color:#b42318;}
+  .s-edit{background:#fff4e5;color:#945c00;}
+
+  .footer{margin-top:70px;padding-top:22px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);}
+
+  @media (max-width:920px){
+    .sidebar{display:none;}
+    .main{padding:26px 18px 90px;max-width:100%;}
+    .hero{padding:26px 22px;}
+    .hero h1{font-size:27px;}
+  }
+  @media print{
+    body{background:#fff;}
+    .sidebar{display:none;}
+    .main{max-width:100%;padding:0;}
+    section{page-break-inside:avoid;}
+    .demo-controls{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="side-brand">
+      <div class="logo">LL</div>
+      <b>LabLens PRD</b>
+    </div>
+    <p class="side-sub">产品需求文档 · v1.0</p>
+    <ul class="toc" id="toc">
+      <li><a href="#s1">1 · 背景与目标</a></li>
+      <li><a href="#s2">2 · 产品定位与用户</a></li>
+      <li><a href="#s3">3 · 范围与边界</a></li>
+      <li><a href="#s4">4 · 核心流程与模型</a></li>
+      <li><a href="#s5">5 · 功能需求</a></li>
+      <li class="sub"><a href="#fr01">FR-01 数据导入</a></li>
+      <li class="sub"><a href="#fr02">FR-02 预览与选列</a></li>
+      <li class="sub"><a href="#fr03">FR-03 图表可视化</a></li>
+      <li class="sub"><a href="#fr04">FR-04 拟合与误差</a></li>
+      <li class="sub"><a href="#fr05">FR-05 自然语言解读</a></li>
+      <li class="sub"><a href="#fr06">FR-06 导出与分享</a></li>
+      <li><a href="#s6">6 · 交互演示</a></li>
+      <li><a href="#s7">7 · 共享规则</a></li>
+      <li><a href="#s8">8 · 异常与边界</a></li>
+      <li><a href="#s9">9 · 待定问题</a></li>
+    </ul>
+    <div class="side-meta">
+      参赛：TRAE AI 全国大学生创造力大赛<br>
+      赛道一 · 学习科研<br>
+      文档状态：待评审
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <header class="hero">
+      <div class="eyebrow">Product Requirements Document</div>
+      <h1>LabLens · 实验数据小助手
+        <small>上传实验数据，自动出图、拟合、算误差，并用大白话告诉你结果可不可靠。</small>
+      </h1>
+      <div class="chips">
+        <span class="chip blue">赛道一 · 学习科研</span>
+        <span class="chip">P0 最小完整旅程</span>
+        <span class="chip">单角色 · 免登录</span>
+        <span class="chip">纯 Web · 可公开访问</span>
+        <span class="chip">数据不出本机</span>
+      </div>
+    </header>
+
+    <!-- ============ 1 ============ -->
+    <section id="s1">
+      <h2><span class="no">01</span>背景与目标</h2>
+
+      <h3>1.1 观察到的问题</h3>
+      <p class="lede">理工科学生做完实验，通常拿到一组或多组「x–y」数值数据，需要在实验报告里画出关系图、求出斜率或参数、评估误差。这一步恰好卡在多数非统计专业学生的能力边界上。</p>
+      <ul>
+        <li><b>专业工具门槛高</b>：Origin、MATLAB 功能强，但界面复杂、学习成本高，为了画一张图不值得专门学。</li>
+        <li><b>Excel 只解决一半</b>：能画散点图，但不直接给出拟合优度 R²、RMSE 和残差图，误差只能自己算。</li>
+        <li><b>在线工具体验割裂</b>：要么收费，要么需要注册，要么把原始实验数据上传到不明服务器，隐私存疑。</li>
+        <li><b>结论不会写</b>：即使拿到 R²，也不知道"这个数算好还是不好、能不能写进报告"。</li>
+      </ul>
+
+      <h3>1.2 产品回应</h3>
+      <p>把「导入 → 出图 → 拟合 → 解读 → 导出」压缩成一条不需要统计背景也能走完的主流程，并在给出数字的同时，用人话解释这些数字意味着什么。</p>
+      <div class="flow">
+        <div class="step"><span class="n">1</span>导入数据</div><span class="arrow">→</span>
+        <div class="step"><span class="n">2</span>选列出图</div><span class="arrow">→</span>
+        <div class="step"><span class="n">3</span>一键拟合</div><span class="arrow">→</span>
+        <div class="step"><span class="n">4</span>人话解读</div><span class="arrow">→</span>
+        <div class="step"><span class="n">5</span>导出报告</div>
+      </div>
+
+      <h3>1.3 预期结果（可观察）</h3>
+      <table class="bordered">
+        <thead><tr><th style="width:34%">目标</th><th>可观察的判定方式</th></tr></thead>
+        <tbody>
+          <tr><td>上手成本低</td><td>从打开页面到得到第一张带拟合线的图，操作不超过 5 步。</td></tr>
+          <tr><td>结果可解释</td><td>每次拟合后，页面同时给出 R²、RMSE 和一段文字结论，用户无需自行换算。</td></tr>
+          <tr><td>能直接用于报告</td><td>导出的图片与结论包含轴标签、单位、拟合参数，可直接粘贴进实验报告。</td></tr>
+          <tr><td>数据安全感</td><td>用户全程无需注册；原始数据不离开本机，页面明确告知这一点。</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note">
+        <b>关于指标：</b>本产品为参赛原型，未设定转化率、留存率等运营指标；上述目标均为可直接观察的行为结果。
+      </div>
+    </section>
+
+    <!-- ============ 2 ============ -->
+    <section id="s2">
+      <h2><span class="no">02</span>产品定位与用户</h2>
+
+      <h3>2.1 目标用户</h3>
+      <table class="bordered">
+        <thead><tr><th style="width:22%">维度</th><th>描述</th></tr></thead>
+        <tbody>
+          <tr><td>身份</td><td>全日制高校理工科本科生（专科、本科为主，硕士可用）</td></tr>
+          <tr><td>专业</td><td>物理、化学、生物、材料、环境、电子等需要做实验课的学科</td></tr>
+          <tr><td>统计基础</td><td>会算平均值，但对 R²、RMSE、残差、置信区间没有系统概念</td></tr>
+          <tr><td>工具习惯</td><td>常用 Excel / WPS；听过 Origin 但不会用；不愿为一次性需求装软件</td></tr>
+          <tr><td>使用设备</td><td>笔记本或图书馆电脑，浏览器为主</td></tr>
+          <tr><td>核心动机</td><td>在实验报告截止前，快速得到一张"像样"的图和一句靠谱的结论</td></tr>
+          <tr><td>典型痛点</td><td>不知道自己的数据该用哪种拟合；不确定误差是否在合理范围；不会描述结果</td></tr>
+        </tbody>
+      </table>
+
+      <h3>2.2 核心场景</h3>
+      <div class="card tight">
+        <h4>场景 A · 弹簧伸长实验</h4>
+        <p class="small">物理实验课测出「质量—伸长量」8 组数据，需要验证胡克定律、求劲度系数。学生在图书馆打开网页，粘贴数据，选线性拟合，得到斜率与 R²，导出图与结论。</p>
+      </div>
+      <div class="card tight">
+        <h4>场景 B · 溶液浓度—吸光度</h4>
+        <p class="small">化学实验做出标准曲线，需要判断线性范围、剔除明显离群点。学生上传 Excel，勾选"排除疑似异常点"后重算，报告里注明排除了几个点。</p>
+      </div>
+      <div class="card tight">
+        <h4>场景 C · 伏安特性曲线</h4>
+        <p class="small">电子实验数据明显不是直线，学生先用线性拟合发现 R² 很低，按解读建议切换指数或二次模型，得到更合理的描述。</p>
+      </div>
+
+      <h3>2.3 产品契约</h3>
+      <table class="bordered">
+        <thead><tr><th style="width:22%">契约项</th><th>定义</th></tr></thead>
+        <tbody>
+          <tr><td>主要用户</td><td>需要处理实验数据、但缺乏统计工具经验的理工科学生</td></tr>
+          <tr><td>触发时机</td><td>拿到一组实验数值数据，准备写实验报告或验证某个物理/化学规律时</td></tr>
+          <tr><td>核心任务</td><td>把原始数据变成"图 + 拟合参数 + 误差结论"三件可直接使用的产物</td></tr>
+          <tr><td>完成条件</td><td>用户成功导出图表与分析报告，并能说出数据与拟合关系的可靠性</td></tr>
+          <tr><td>共享对象</td><td>数据集 → 分析（含图表配置与拟合结果）→ 报告</td></tr>
+          <tr><td>信任基础</td><td>计算规则公开可核对；数据不离开本机；解读不夸大结论</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 3 ============ -->
+    <section id="s3">
+      <h2><span class="no">03</span>范围与边界</h2>
+
+      <h3>3.1 最小完整旅程</h3>
+      <div class="card">
+        <p><b>入口条件：</b>用户打开页面，手头有一份 CSV / Excel 数据，或可复制的表格文本。</p>
+        <p><b>P0 动作：</b>导入数据 → 确认列 → 选图型 → 选拟合模型 → 查看解读 → 导出。</p>
+        <p><b>完成证据：</b>页面出现"已导出"提示，用户获得包含图表与结论的文件。</p>
+        <p><b>关键失败恢复：</b>若拟合样本不足或模型不适配，页面说明原因并给出可执行的下一步（补数据 / 换模型），用户无需重新导入。</p>
+      </div>
+
+      <h3>3.2 范围分级</h3>
+      <table class="bordered">
+        <thead><tr><th style="width:10%">级别</th><th style="width:30%">能力</th><th>纳入理由</th></tr></thead>
+        <tbody>
+          <tr><td><span class="prio">P0</span></td><td>数据导入、预览选列、图表可视化、拟合与误差、自然语言解读、导出图片与报告</td><td>构成一条完整可用的主流程，缺一不可。</td></tr>
+          <tr><td><span class="prio" style="color:#945c00;background:#fff4e5">P1</span></td><td>分享只读链接、多数据集对比、报告模板切换、手动勾选剔除异常点</td><td>提升参赛展示效果，但不影响主流程完成。</td></tr>
+          <tr><td><span class="prio" style="color:#57606b;background:#eef0f3">不做</span></td><td>账号体系、云端存储、团队协作、单位换算库、论文排版、统计检验（t 检验/方差分析）</td><td>与核心任务无关，或会把产品拖入统计建模平台范畴。</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <b>范围纪律：</b>任何新增功能必须先回答"它是否服务于'从数据到报告'这一条旅程"。不服务则进入 P2，不在本次参赛版本实现。
+      </div>
+    </section>
+
+    <!-- ============ 4 ============ -->
+    <section id="s4">
+      <h2><span class="no">04</span>核心流程与产品模型</h2>
+
+      <h3>4.1 主流程</h3>
+      <div class="flow">
+        <div class="step"><span class="n">1</span>导入</div><span class="arrow">→</span>
+        <div class="step"><span class="n">2</span>预览 / 选列</div><span class="arrow">→</span>
+        <div class="step"><span class="n">3</span>出图</div><span class="arrow">→</span>
+        <div class="step"><span class="n">4</span>拟合 / 误差</div><span class="arrow">→</span>
+        <div class="step"><span class="n">5</span>解读</div><span class="arrow">→</span>
+        <div class="step"><span class="n">6</span>导出</div>
+      </div>
+      <p class="small muted">步骤 3–6 在同一工作台内完成，切换模型或排除异常点会即时重算，不回退到导入步骤。</p>
+
+      <h3>4.2 产品对象</h3>
+      <table class="bordered">
+        <thead><tr><th style="width:16%">对象</th><th style="width:34%">关键字段</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><b>数据集</b></td><td>名称、列定义（列名/类型/缺失率）、数据行、行数、来源（文件/粘贴）</td><td>一次导入产生一个数据集；同一次会话可保留最近一个。</td></tr>
+          <tr><td><b>分析</b></td><td>引用的数据集、X 列、Y 列、图型、轴标签、标题</td><td>由用户选列与图型配置产生，是图表与拟合的输入。</td></tr>
+          <tr><td><b>拟合结果</b></td><td>模型类型、参数、R²、RMSE、参与点数、残差序列、排除点索引</td><td>每次更换模型或数据变化都会重新生成，不手工编辑。</td></tr>
+          <tr><td><b>报告</b></td><td>图表快照、拟合摘要、解读文本、数据摘要</td><td>导出时生成，作为用户带走的最终产物。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>4.3 状态流转</h3>
+      <table class="bordered">
+        <thead><tr><th style="width:18%">状态</th><th style="width:26%">进入条件</th><th>页面表现</th></tr></thead>
+        <tbody>
+          <tr><td><span class="state s-empty">空态</span></td><td>首次打开或未导入数据</td><td>引导上传 / 粘贴，并提供"加载示例数据"入口。</td></tr>
+          <tr><td><span class="state s-load">解析中</span></td><td>用户提交文件或粘贴内容</td><td>显示解析进度，禁止重复提交。</td></tr>
+          <tr><td><span class="state s-fail">解析失败</span></td><td>文件损坏、格式不支持、无数值列</td><td>说明失败原因，保留原入口供重试。</td></tr>
+          <tr><td><span class="state s-ready">就绪</span></td><td>解析成功且存在至少两个数值列</td><td>展示预览表与列摘要，可进入工作台。</td></tr>
+          <tr><td><span class="state s-edit">已排除异常点</span></td><td>用户执行"排除疑似异常点"</td><td>指标按剩余数据重算，页面标注排除数量，可一键恢复。</td></tr>
+          <tr><td><span class="state s-ready">已导出</span></td><td>导出成功</td><td>提示文件名与保存位置，保留当前分析不重置。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>4.4 角色与数据边界</h3>
+      <ul>
+        <li><b>单角色：</b>无需注册登录，使用者即数据所有者，不存在多角色权限差异。</li>
+        <li><b>数据边界：</b>原始数据仅在本机处理，不上传服务器；刷新页面后数据不保留（P1 可考虑本地暂存）。</li>
+        <li><b>分享边界（P1）：</b>分享链接只包含图表、拟合参数与解读，不包含逐行原始数据。</li>
+      </ul>
+    </section>
+
+    <!-- ============ 5 ============ -->
+    <section id="s5">
+      <h2><span class="no">05</span>功能需求</h2>
+      <p class="muted small">以下为 P0 功能的完整行为定义。共享的计算与判定规则集中在第 7 章，功能章节只引用，不重复定义。</p>
+
+      <!-- FR-01 -->
+      <div class="card req" id="fr01">
+        <div class="req-head"><span class="id-chip">FR-01</span><h3>数据导入</h3><span class="prio">P0</span></div>
+        <p class="small muted">目的：用最少的步骤把实验数据带进来，并保证后续分析拿到的是干净、可识别的数值。</p>
+
+        <div class="label">触发</div>
+        <p>用户在首页选择文件、拖拽文件，或直接粘贴表格文本。</p>
+
+        <div class="label">处理规则</div>
+        <ol>
+          <li>支持 <b>CSV</b>、<b>XLSX/XLS</b> 文件，以及直接粘贴的表格文本。</li>
+          <li>自动判断首行是否为表头；无表头时生成"列1、列2…"作为列名。</li>
+          <li>逐列判断类型：数值列、文本列；至少识别出 2 个数值列才允许继续。</li>
+          <li>空单元格、<code>-</code>、<code>NA</code>、<code>N/A</code>、<code>null</code> 统一视为缺失值，不参与拟合（解析细则见 7.1）。</li>
+          <li>默认将第一个数值列设为 X 轴、第二个数值列设为 Y 轴。</li>
+          <li>单次导入上限为 5,000 行、20 列；超出时提示用户，并在确认后按前 5,000 行截断。</li>
+        </ol>
+
+        <div class="label">结果与状态变化</div>
+        <p>解析成功后进入「就绪」状态，展示行数、列数、数值列数量，并自动生成初始分析配置。</p>
+
+        <div class="label">异常情况</div>
+        <ul>
+          <li><b>文件无法解析</b>：提示"文件解析失败，请检查是否为受支持的表格格式"，保留上传入口。</li>
+          <li><b>无数值列 / 数值列不足 2 个</b>：阻止进入下一步，明确提示"未识别到足够的数值列"。</li>
+          <li><b>粘贴内容列数不一致</b>：以最多列数为准，缺位补为缺失值，并提示存在不规范行。</li>
+          <li><b>文件为空</b>：保持空态，提示"文件中没有可读取的数据"。</li>
+        </ul>
+      </div>
+
+      <!-- FR-02 -->
+      <div class="card req" id="fr02">
+        <div class="req-head"><span class="id-chip">FR-02</span><h3>数据预览与列选择</h3><span class="prio">P0</span></div>
+        <p class="small muted">目的：让用户在分析前确认数据没有导错，并明确用哪两列做分析。</p>
+
+        <div class="label">触发</div>
+        <p>数据解析成功自动进入；用户也可从工作台返回此步骤重新选列。</p>
+
+        <div class="label">处理规则</div>
+        <ol>
+          <li>预览表格默认展示前 10 行，表头显示列名与类型徽标（数值 / 文本）及缺失率。</li>
+          <li>X 轴、Y 轴均只能选择数值列；同一列不能同时作为 X 和 Y。</li>
+          <li>初始 X、Y 取默认值（第一个、第二个数值列），用户可随时切换。</li>
+          <li>某列缺失率超过 30% 时，在列头显示警告标记，但不强制禁用。</li>
+          <li>已生成图表后切换列，图表与拟合结果即时重算。</li>
+        </ol>
+
+        <div class="label">结果与状态变化</div>
+        <p>生成或更新分析配置（X 列、Y 列），图表区和拟合区以新配置重绘。</p>
+
+        <div class="label">异常情况</div>
+        <ul>
+          <li><b>可用数值列不足 2 个</b>：禁止进入图表，提示需要至少两列数值数据。</li>
+          <li><b>所选列全部为缺失值</b>：图表显示空态，提示"该列没有有效数值"。</li>
+        </ul>
+      </div>
+
+      <!-- FR-03 -->
+      <div class="card req" id="fr03">
+        <div class="req-head"><span class="id-chip">FR-03</span><h3>图表可视化</h3><span class="prio">P0</span></div>
+        <p class="small muted">目的：一眼看清数据之间的关系，并得到一张能直接放进报告的图。</p>
+
+        <div class="label">触发</div>
+        <p>用户完成选列后自动出图；用户切换图型、修改轴标签或标题时即时更新。</p>
+
+        <div class="label">处理规则</div>
+        <ol>
+          <li>图型提供三种：<b>散点图</b>（默认）、<b>折线图</b>、<b>柱状图</b>。</li>
+          <li>轴标签默认取列名；若列名形如「伸长量 (cm)」，则括号内内容自动作为单位。</li>
+          <li>轴标签、单位、图表标题均可手动编辑，编辑结果进入导出内容。</li>
+          <li>鼠标悬停任一数据点，显示该点的原始 X、Y 值。</li>
+          <li>切换图型时保留已选列、轴标签与标题，不重置用户输入。</li>
+          <li>数据点数量超过 500 时，减小点直径以保证可读性；该规则仅影响展示，不影响计算。</li>
+        </ol>
+
+        <div class="label">结果与状态变化</div>
+        <p>图表进入「就绪」状态，拟合入口可用；图表配置随分析对象保存。</p>
+
+        <div class="label">异常情况</div>
+        <ul>
+          <li><b>只有 1 个有效数据点</b>：可绘制该点，但提示"数据点过少，暂时无法拟合"。</li>
+          <li><b>所有 X 值相同</b>：可绘制，但拟合入口禁用并说明原因。</li>
+        </ul>
+      </div>
+
+      <!-- FR-04 -->
+      <div class="card req" id="fr04">
+        <div class="req-head"><span class="id-chip">FR-04</span><h3>拟合与误差</h3><span class="prio">P0</span></div>
+        <p class="small muted">目的：把"看起来像直线"变成可写进报告的参数与误差指标。</p>
+
+        <div class="label">触发</div>
+        <p>图表就绪后，用户选择拟合模型，或切换模型、排除异常点、恢复数据时自动重算。</p>
+
+        <div class="label">处理规则</div>
+        <ol>
+          <li>提供三种模型：<b>线性</b> <code>y = ax + b</code>、<b>二次多项式</b> <code>y = ax² + bx + c</code>、<b>指数</b> <code>y = a·e^(bx)</code>。</li>
+          <li>最少有效样本：线性 ≥ 3、二次 ≥ 4、指数 ≥ 3；不足时禁止拟合并说明所需数量。</li>
+          <li>每次拟合输出：模型参数、R²、RMSE、参与拟合点数，以及残差图。</li>
+          <li>残差定义为「实测值 − 拟合值」；残差绝对值超过 2 倍残差标准差的数据点标记为<b>疑似异常点</b>。</li>
+          <li>疑似异常点只做标记，不自动删除；用户执行「排除疑似异常点」后才从本次拟合中剔除，并可一键恢复。</li>
+          <li>排除异常点后，所有指标必须基于剩余数据完整重算，并在结果区显示排除数量。</li>
+        </ol>
+
+        <div class="label">结果与状态变化</div>
+        <p>进入「已拟合」状态，展示参数卡与残差图；若执行排除，则进入「已排除异常点」状态。</p>
+
+        <div class="label">异常情况</div>
+        <ul>
+          <li><b>样本不足</b>：禁用拟合按钮，提示"至少需要 N 个有效数据点"。</li>
+          <li><b>X 值全部相同</b>：无法求解斜率，提示检查数据。</li>
+          <li><b>指数模型存在 y ≤ 0</b>：提示该数据不适用指数拟合，建议改用线性或二次模型。</li>
+          <li><b>拟合结果无法计算</b>：保留原图，提示失败原因，不展示不完整结果。</li>
+        </ul>
+
+        <div class="note">报告与导出内容中，若曾排除过数据点，必须注明"已排除 k 个疑似异常点"，避免结论被误读。</div>
+      </div>
+
+      <!-- FR-05 -->
+      <div class="card req" id="fr05">
+        <div class="req-head"><span class="id-chip">FR-05</span><h3>自然语言解读</h3><span class="prio">P0</span></div>
+        <p class="small muted">目的：让没有统计背景的用户看懂结果，知道能不能写进报告、下一步该做什么。</p>
+
+        <div class="label">触发</div>
+        <p>拟合成功后自动生成；模型、数据或排除状态变化时同步更新。</p>
+
+        <div class="label">处理规则</div>
+        <ol>
+          <li>每次生成 3–5 句，必须覆盖：拟合优度判断、参数的实际含义、是否需要检查异常点、下一步建议。</li>
+          <li>文字中引用的数值必须与当前拟合结果完全一致，不得因四舍五入产生矛盾。</li>
+          <li>拟合优度的措辞严格按第 7.3 节阈值表执行。</li>
+          <li>只描述数据呈现的相关关系，不得写出因果性结论（如"因为质量增加所以……"）。</li>
+          <li>当使用线性模型且 R² 低于 0.95 时，建议尝试二次或指数模型。</li>
+          <li>若排除过异常点，必须明确说明排除数量及其对结论的影响。</li>
+        </ol>
+
+        <div class="label">结果与状态变化</div>
+        <p>解读文本展示在拟合结果下方，并作为分析报告的一部分被导出。</p>
+
+        <div class="label">异常情况</div>
+        <ul>
+          <li><b>未完成拟合</b>：不生成解读，提示先完成拟合。</li>
+          <li><b>样本不足</b>：不生成解读，仅说明原因。</li>
+        </ul>
+      </div>
+
+      <!-- FR-06 -->
+      <div class="card req" id="fr06">
+        <div class="req-head"><span class="id-chip">FR-06</span><h3>导出与分享</h3><span class="prio">P0</span></div>
+        <p class="small muted">目的：把分析结果变成可以直接带进实验报告的产物。</p>
+
+        <div class="label">触发</div>
+        <p>用户点击「导出图片」或「导出分析报告」。</p>
+
+        <div class="label">处理规则</div>
+        <ol>
+          <li><b>导出图片</b>：当前图表 + 拟合曲线 + 轴标签 + 标题，格式为 PNG。</li>
+          <li><b>导出报告</b>：包含图表、拟合参数、R²、RMSE、解读文本、数据摘要（列名、有效行数、排除点数）。</li>
+          <li>文件名默认格式为「数据集名_分析_日期」，用户可修改后再保存。</li>
+          <li>未完成拟合时，导出图片仍可用，但报告中会标注"未进行拟合"。</li>
+          <li>分享链接为 P1 能力：只读、含图表与结论、不含逐行原始数据。</li>
+        </ol>
+
+        <div class="label">结果与状态变化</div>
+        <p>生成下载文件并提示成功；当前分析保持不变，可继续调整或再次导出。</p>
+
+        <div class="label">异常情况</div>
+        <ul>
+          <li><b>导出失败</b>：提示失败原因，保留按钮供重试。</li>
+          <li><b>图表为空</b>：禁止导出，提示先完成数据处理。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ 6 ============ -->
+    <section id="s6">
+      <h2><span class="no">06</span>交互演示</h2>
+      <p class="lede">下面的演示覆盖 FR-03 / FR-04 / FR-05 的主流程，使用内置示例数据。可直接切换数据集、拟合模型，并勾选排除疑似异常点，观察指标与解读如何同步变化。</p>
+
+      <div class="demo">
+        <div class="demo-head">
+          <span class="demo-badge">可交互演示</span>
+          <span class="demo-note">需求示意，非最终视觉；数据为内置示例，不涉及真实上传与导出。</span>
+        </div>
+        <div class="demo-body">
+          <div class="demo-controls">
+            <label class="field">示例数据
+              <select id="dsSelect">
+                <option value="absorption">浓度—吸光度（化学，线性良好）</option>
+                <option value="spring">弹簧伸长实验（物理，含异常点）</option>
+                <option value="diode">伏安特性（电子，非线性）</option>
+              </select>
+            </label>
+            <label class="field">拟合模型
+              <select id="modelSelect">
+                <option value="linear">线性 y = ax + b</option>
+                <option value="quad">二次多项式 y = ax² + bx + c</option>
+                <option value="exp">指数 y = a·e^(bx)</option>
+              </select>
+            </label>
+            <label class="switch"><input type="checkbox" id="excludeOutliers"> 排除疑似异常点</label>
+          </div>
+
+          <div class="chart-wrap">
+            <svg id="chart" viewBox="0 0 720 360" role="img" aria-label="数据散点与拟合曲线"></svg>
+            <div class="legend">
+              <span><i class="dot pt"></i>数据点</span>
+              <span><i class="dot out"></i>疑似异常点</span>
+              <span><i class="dot line"></i>拟合曲线</span>
+            </div>
+          </div>
+
+          <div class="stats" id="stats"></div>
+          <div class="interp" id="interp"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 7 ============ -->
+    <section id="s7">
+      <h2><span class="no">07</span>共享规则</h2>
+
+      <h3>7.1 数值解析规则</h3>
+      <table class="bordered">
+        <thead><tr><th style="width:34%">情形</th><th>处理</th></tr></thead>
+        <tbody>
+          <tr><td>含千分位逗号的数字</td><td>识别为同一个数值，如 <code>1,200</code> → 1200</td></tr>
+          <tr><td>科学计数法</td><td>识别，如 <code>1.2e-3</code> → 0.0012</td></tr>
+          <tr><td>全角数字与符号</td><td>转换为半角后再解析</td></tr>
+          <tr><td>空、<code>-</code>、<code>NA</code>、<code>N/A</code>、<code>null</code></td><td>视为缺失，不参与拟合</td></tr>
+          <tr><td>同时含数字与文字</td><td>按文本列处理，不可选为 X/Y</td></tr>
+          <tr><td>重复行</td><td>保留，并在预览中提示存在重复数据</td></tr>
+        </tbody>
+      </table>
+
+      <h3>7.2 计算与精度规则</h3>
+      <ul>
+        <li>参数与 R² 保留 4 位有效数字，显示时按数量级自适应，避免出现 <code>0.0000</code>。</li>
+        <li>R² 不人为截断，可以为负；为负时说明"拟合效果不如直接用平均值"。</li>
+        <li>RMSE 的单位与 Y 轴一致，展示时带单位。</li>
+        <li>排除异常点后，参数、R²、RMSE、残差全部重新计算，不得沿用旧值。</li>
+        <li>所有指标基于参与拟合的有效数据点计算，缺失值不补齐、不插值。</li>
+      </ul>
+
+      <h3>7.3 解读阈值（唯一口径）</h3>
+      <table class="bordered">
+        <thead><tr><th style="width:24%">R² 区间</th><th style="width:22%">措辞</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td class="num">R² ≥ 0.99</td><td>拟合优度极高</td><td>数据点几乎完全落在拟合线上，可作为强关系的描述。</td></tr>
+          <tr><td class="num">0.95 ≤ R² &lt; 0.99</td><td>拟合优度良好</td><td>整体关系明确，少量偏差在合理范围。</td></tr>
+          <tr><td class="num">0.90 ≤ R² &lt; 0.95</td><td>拟合可接受</td><td>存在可见偏差，建议检查异常点或测量误差。</td></tr>
+          <tr><td class="num">R² &lt; 0.90</td><td>需检查或更换模型</td><td>关系不明显，建议尝试其他模型或复核数据。</td></tr>
+        </tbody>
+      </table>
+
+      <h3>7.4 疑似异常点规则</h3>
+      <ul>
+        <li>判定依据为残差绝对值是否超过 2 倍残差标准差（2σ）。</li>
+        <li>仅标记，不自动删除；用户必须显式执行"排除"才会影响计算。</li>
+        <li>排除操作可撤销，撤销后恢复全部数据并重新计算。</li>
+        <li>任何展示排除结果的页面与导出物，都必须注明排除数量。</li>
+      </ul>
+
+      <h3>7.5 数据与隐私边界</h3>
+      <ul>
+        <li>原始数据只在本机处理，不上传服务器，页面需明确告知。</li>
+        <li>不要求注册，不收集账号信息与行为数据。</li>
+        <li>分享内容仅限图表、参数与解读，不含逐行原始数据。</li>
+      </ul>
+    </section>
+
+    <!-- ============ 8 ============ -->
+    <section id="s8">
+      <h2><span class="no">08</span>异常与边界</h2>
+      <table class="bordered">
+        <thead><tr><th style="width:26%">场景</th><th style="width:26%">页面表现</th><th style="width:26%">处理</th><th>恢复方式</th></tr></thead>
+        <tbody>
+          <tr><td>文件超过行数上限</td><td>提示将被截断</td><td>用户确认后按前 5,000 行导入</td><td>可重新上传更小的文件</td></tr>
+          <tr><td>全部数据为缺失值</td><td>空表 + 说明</td><td>禁止进入分析</td><td>修正数据后重新导入</td></tr>
+          <tr><td>只有一列数值</td><td>选列区提示不足</td><td>禁用图表与拟合</td><td>补充一列数据</td></tr>
+          <tr><td>拟合样本不足</td><td>拟合区提示所需数量</td><td>禁用拟合按钮</td><td>补充数据或换模型</td></tr>
+          <tr><td>X 值全部相同</td><td>图表可显示</td><td>禁用拟合</td><td>检查数据列是否选错</td></tr>
+          <tr><td>指数拟合遇到 y ≤ 0</td><td>提示不适用</td><td>不生成结果</td><td>改用线性或二次模型</td></tr>
+          <tr><td>切换列后原配置失效</td><td>图表重绘</td><td>自动重算拟合</td><td>无需手动操作</td></tr>
+          <tr><td>导出失败</td><td>失败提示</td><td>保留当前分析</td><td>点击重试</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 9 ============ -->
+    <section id="s9">
+      <h2><span class="no">09</span>待定问题</h2>
+      <table class="bordered">
+        <thead><tr><th style="width:38%">问题</th><th style="width:18%">类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>是否支持 Excel 多工作表选择</td><td>[TBD]</td><td>若目标用户常用多 sheet，需要在导入步骤增加选择；否则默认读取第一个工作表。</td></tr>
+          <tr><td>单次导入上限 5,000 行 / 20 列</td><td>[Assumption, TBD]</td><td>基于参赛场景的合理预估，尚未经过真实用户验证。</td></tr>
+          <tr><td>是否提供本地暂存（刷新不丢）</td><td>[TBD]</td><td>涉及隐私告知口径，需与"数据不出本机"的表述统一。</td></tr>
+          <tr><td>报告是否需要 PDF 格式</td><td>[TBD]</td><td>PNG + 文本已满足报告需求，PDF 视时间与参赛展示价值决定。</td></tr>
+        </tbody>
+      </table>
+
+      <div class="footer">
+        LabLens · 实验数据小助手 — 产品需求文档 v1.0 · 用于 TRAE AI 全国大学生创造力大赛赛道一（学习科研）<br>
+        本文档描述产品行为与业务规则，不包含技术实现方案。
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 示例数据 ---------- */
+  var DATASETS = {
+    spring: {
+      label: "弹簧伸长实验（物理）",
+      xLabel: "质量 m", xUnit: "g",
+      yLabel: "伸长量 Δl", yUnit: "cm",
+      points: [
+        [50,2.4],[100,5.1],[150,7.6],[200,10.0],
+        [250,12.7],[300,24.0],[350,17.3],[400,20.2]
+      ]
+    },
+    absorption: {
+      label: "浓度—吸光度（化学）",
+      xLabel: "浓度 c", xUnit: "mg/L",
+      yLabel: "吸光度 A", yUnit: "",
+      points: [
+        [0,0.02],[2,0.19],[4,0.37],[6,0.56],
+        [8,0.73],[10,0.92],[12,1.11]
+      ]
+    },
+    diode: {
+      label: "伏安特性（电子）",
+      xLabel: "电压 U", xUnit: "V",
+      yLabel: "电流 I", yUnit: "mA",
+      points: [
+        [0,0.05],[0.2,0.10],[0.4,0.50],[0.6,1.30],
+        [0.8,2.60],[1.0,4.60],[1.2,7.20],[1.4,10.50]
+      ]
+    }
+  };
+
+  var els = {
+    ds: document.getElementById("dsSelect"),
+    model: document.getElementById("modelSelect"),
+    exclude: document.getElementById("excludeOutliers"),
+    chart: document.getElementById("chart"),
+    stats: document.getElementById("stats"),
+    interp: document.getElementById("interp")
+  };
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+
+  function el(name, attrs){
+    var n = document.createElementNS(SVGNS, name);
+    if(attrs){ for(var k in attrs){ n.setAttribute(k, attrs[k]); } }
+    return n;
+  }
+
+  function fmt(v){
+    if(!isFinite(v)) return "—";
+    var a = Math.abs(v);
+    if(a === 0) return "0";
+    if(a >= 1000) return v.toFixed(1);
+    if(a >= 100) return v.toFixed(2);
+    if(a >= 1) return v.toFixed(3);
+    if(a >= 0.01) return v.toFixed(4);
+    return v.toPrecision(3);
+  }
+
+  /* ---------- 拟合算法 ---------- */
+  function mean(arr){
+    var s = 0;
+    for(var i=0;i<arr.length;i++) s += arr[i];
+    return s / arr.length;
+  }
+
+  function linearFit(pts){
+    var n = pts.length;
+    var mx = mean(pts.map(function(p){return p.x;}));
+    var my = mean(pts.map(function(p){return p.y;}));
+    var num = 0, den = 0;
+    for(var i=0;i<n;i++){
+      num += (pts[i].x - mx) * (pts[i].y - my);
+      den += (pts[i].x - mx) * (pts[i].x - mx);
+    }
+    var a = den === 0 ? NaN : num / den;
+    var b = my - a * mx;
+    return {
+      type:"linear",
+      params:{a:a,b:b},
+      predict:function(x){ return a * x + b; },
+      label:"线性"
+    };
+  }
+
+  function solve3(A, B){
+    // 高斯消元，3x3
+    var m = [
+      [A[0][0],A[0][1],A[0][2],B[0]],
+      [A[1][0],A[1][1],A[1][2],B[1]],
+      [A[2][0],A[2][1],A[2][2],B[2]]
+    ];
+    for(var col=0; col<3; col++){
+      var piv = col;
+      for(var r=col+1;r<3;r++){
+        if(Math.abs(m[r][col]) > Math.abs(m[piv][col])) piv = r;
+      }
+      if(Math.abs(m[piv][col]) < 1e-12) return null;
+      var tmp = m[col]; m[col] = m[piv]; m[piv] = tmp;
+      var d = m[col][col];
+      for(var c=col;c<4;c++) m[col][c] /= d;
+      for(var r2=0;r2<3;r2++){
+        if(r2 === col) continue;
+        var f = m[r2][col];
+        for(var c2=col;c2<4;c2++) m[r2][c2] -= f * m[col][c2];
+      }
+    }
+    return [m[0][3], m[1][3], m[2][3]];
+  }
+
+  function quadFit(pts){
+    var S = [[0,0,0],[0,0,0],[0,0,0]];
+    var T = [0,0,0];
+    for(var i=0;i<pts.length;i++){
+      var x = pts[i].x, y = pts[i].y;
+      var p = [1, x, x*x];
+      for(var r=0;r<3;r++){
+        for(var c=0;c<3;c++) S[r][c] += p[r]*p[c];
+        T[r] += p[r]*y;
+      }
+    }
+    var sol = solve3(S, T);
+    if(!sol) return null;
+    return {
+      type:"quad",
+      params:{a:sol[2], b:sol[1], c:sol[0]},
+      predict:function(x){ return sol[2]*x*x + sol[1]*x + sol[0]; },
+      label:"二次多项式"
+    };
+  }
+
+  function expFit(pts){
+    for(var i=0;i<pts.length;i++){
+      if(!(pts[i].y > 0)) return { error:"exp_nonpositive" };
+    }
+    var transformed = pts.map(function(p){ return {x:p.x, y:Math.log(p.y)}; });
+    var lin = linearFit(transformed);
+    var b = lin.params.a;
+    var a = Math.exp(lin.params.b);
+    return {
+      type:"exp",
+      params:{a:a,b:b},
+      predict:function(x){ return a * Math.exp(b * x); },
+      label:"指数"
+    };
+  }
+
+  function doFit(pts, model){
+    if(model === "quad") return quadFit(pts);
+    if(model === "exp") return expFit(pts);
+    return linearFit(pts);
+  }
+
+  function evaluate(pts, fit){
+    var n = pts.length;
+    var residuals = pts.map(function(p){ return p.y - fit.predict(p.x); });
+    var ssRes = 0;
+    for(var i=0;i<n;i++) ssRes += residuals[i]*residuals[i];
+    var my = mean(pts.map(function(p){return p.y;}));
+    var ssTot = 0;
+    for(var j=0;j<n;j++) ssTot += (pts[j].y - my)*(pts[j].y - my);
+    var r2 = ssTot === 0 ? 1 : 1 - ssRes/ssTot;
+    var rmse = Math.sqrt(ssRes / n);
+    return { residuals:residuals, r2:r2, rmse:rmse, ssRes:ssRes };
+  }
+
+  function stdOf(arr){
+    var m = mean(arr), s = 0;
+    for(var i=0;i<arr.length;i++) s += (arr[i]-m)*(arr[i]-m);
+    return Math.sqrt(s / Math.max(1, arr.length - 1));
+  }
+
+  /* ---------- 渲染 ---------- */
+  var CH = { w:720, h:360, l:66, r:22, t:20, b:52 };
+
+  function renderChart(ds, allPts, outlierSet, fit){
+    var svg = els.chart;
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+    var xs = allPts.map(function(p){return p.x;});
+    var ys = allPts.map(function(p){return p.y;});
+    var xMin = Math.min.apply(null, xs), xMax = Math.max.apply(null, xs);
+    var yMin = Math.min.apply(null, ys), yMax = Math.max.apply(null, ys);
+
+    var xPad = (xMax - xMin) * 0.06 || 1;
+    var yPad = (yMax - yMin) * 0.12 || 1;
+    xMin -= xPad; xMax += xPad; yMin -= yPad; yMax += yPad;
+
+    var plotW = CH.w - CH.l - CH.r;
+    var plotH = CH.h - CH.t - CH.b;
+
+    function sx(x){ return CH.l + (x - xMin) / (xMax - xMin) * plotW; }
+    function sy(y){ return CH.t + plotH - (y - yMin) / (yMax - yMin) * plotH; }
+
+    // 网格与刻度
+    var ticks = 5;
+    for(var i=0;i<=ticks;i++){
+      var gy = CH.t + plotH * i / ticks;
+      svg.appendChild(el("line", {
+        x1:CH.l, y1:gy, x2:CH.l+plotW, y2:gy,
+        stroke:"#eef1f5", "stroke-width":1
+      }));
+      var valY = yMax - (yMax - yMin) * i / ticks;
+      var ty = el("text", {x:CH.l-10, y:gy+4, "text-anchor":"end",
+        "font-size":"11.5", fill:"#8b95a1", "font-family":"inherit"});
+      ty.textContent = fmt(valY);
+      svg.appendChild(ty);
+
+      var gx = CH.l + plotW * i / ticks;
+      svg.appendChild(el("line", {
+        x1:gx, y1:CH.t, x2:gx, y2:CH.t+plotH,
+        stroke:"#f3f5f8", "stroke-width":1
+      }));
+      var valX = xMin + (xMax - xMin) * i / ticks;
+      var tx = el("text", {x:gx, y:CH.t+plotH+20, "text-anchor":"middle",
+        "font-size":"11.5", fill:"#8b95a1", "font-family":"inherit"});
+      tx.textContent = fmt(valX);
+      svg.appendChild(tx);
+    }
+
+    // 坐标轴
+    svg.appendChild(el("line", {x1:CH.l, y1:CH.t, x2:CH.l, y2:CH.t+plotH, stroke:"#cfd6df", "stroke-width":1.2}));
+    svg.appendChild(el("line", {x1:CH.l, y1:CH.t+plotH, x2:CH.l+plotW, y2:CH.t+plotH, stroke:"#cfd6df", "stroke-width":1.2}));
+
+    // 轴标签
+    var xl = ds.xLabel + (ds.xUnit ? " (" + ds.xUnit + ")" : "");
+    var yl = ds.yLabel + (ds.yUnit ? " (" + ds.yUnit + ")" : "");
+    var xLab = el("text", {x:CH.l+plotW/2, y:CH.h-14, "text-anchor":"middle",
+      "font-size":"12.5", fill:"#5b6572", "font-weight":"600", "font-family":"inherit"});
+    xLab.textContent = xl;
+    svg.appendChild(xLab);
+
+    var yLab = el("text", {x:16, y:CH.t+plotH/2, "text-anchor":"middle",
+      "font-size":"12.5", fill:"#5b6572", "font-weight":"600", "font-family":"inherit",
+      transform:"rotate(-90 16 " + (CH.t+plotH/2) + ")"});
+    yLab.textContent = yl;
+    svg.appendChild(yLab);
+
+    // 拟合线
+    if(fit && !fit.error){
+      var d = "";
+      var N = 90;
+      for(var k=0;k<=N;k++){
+        var xv = xMin + (xMax-xMin)*k/N;
+        var yv = fit.predict(xv);
+        if(!isFinite(yv)) continue;
+        var px = sx(xv), py = sy(yv);
+        d += (d === "" ? "M" : "L") + px.toFixed(2) + " " + py.toFixed(2) + " ";
+      }
+      svg.appendChild(el("path", {
+        d:d, fill:"none", stroke:"#0f766e", "stroke-width":2.4,
+        "stroke-linecap":"round", "stroke-linejoin":"round", opacity:"0.92"
+      }));
+    }
+
+    // 数据点
+    for(var p=0;p<allPts.length;p++){
+      var pt = allPts[p];
+      var isOut = outlierSet.has(p);
+      var hollow = isOut && fit && fit.excluded;
+      svg.appendChild(el("circle", {
+        cx:sx(pt.x), cy:sy(pt.y), r:isOut ? 5.6 : 4.6,
+        fill:isOut ? "#dc2626" : "#1d4ed8",
+        stroke:"#fff", "stroke-width":1.6,
+        opacity:isOut ? 0.95 : 0.9
+      }));
+      var title = el("title", {});
+      title.textContent = ds.xLabel + " = " + fmt(pt.x) + " " + (ds.xUnit||"") +
+                          "， " + ds.yLabel + " = " + fmt(pt.y) + " " + (ds.yUnit||"");
+      if(isOut) title.textContent += "（疑似异常点）";
+      svg.lastChild.appendChild(title);
+    }
+  }
+
+  function renderStats(info){
+    var items = info.stats;
+    els.stats.innerHTML = "";
+    items.forEach(function(it){
+      var d = document.createElement("div");
+      d.className = "stat";
+      d.innerHTML = '<div class="k">' + it.k + '</div><div class="v">' + it.v +
+                    (it.u ? '<small>' + it.u + '</small>' : '') + '</div>';
+      els.stats.appendChild(d);
+    });
+  }
+
+  function interpret(info){
+    var parts = [];
+    var r2 = info.r2;
+    var grade, advice;
+    if(r2 >= 0.99){ grade = "拟合优度极高"; advice = "数据点几乎完全落在拟合线上，可以作为较强关系的描述。"; }
+    else if(r2 >= 0.95){ grade = "拟合优度良好"; advice = "整体关系明确，少量偏差在合理范围内。"; }
+    else if(r2 >= 0.90){ grade = "拟合结果可接受"; advice = "存在可见偏差，建议检查是否存在异常点或测量误差。"; }
+    else { grade = "拟合效果偏弱"; advice = "数据关系不明显，建议复核数据或尝试其他拟合模型。"; }
+
+    parts.push("<p><b>结论：</b>当前模型为" + info.modelLabel + "，R² = " + fmt(r2) +
+               "，属于「" + grade + "」。" + advice + "</p>");
+
+    if(info.model === "linear" && isFinite(info.params.a)){
+      parts.push("<p><b>参数含义：</b>X 每增加 1 个单位，Y 平均变化约 " + fmt(info.params.a) +
+                 (info.ds.yUnit ? " " + info.ds.yUnit : "") + "。</p>");
+    } else if(info.model === "quad"){
+      parts.push("<p><b>参数含义：</b>二次项系数为 " + fmt(info.params.a) +
+                 "，数据呈现曲线关系，建议结合实验原理判断该曲线是否合理。</p>");
+    } else if(info.model === "exp"){
+      parts.push("<p><b>参数含义：</b>指数增长/衰减速率 b = " + fmt(info.params.b) +
+                 "，Y 随 X 按指数规律变化。</p>");
+    }
+
+    if(info.outlierCount > 0 && !info.excluded){
+      parts.push("<p><b>异常点：</b>检测到 " + info.outlierCount +
+                 " 个疑似异常点（残差超过 2σ）。它们可能来自测量误差，建议勾选「排除疑似异常点」后对比结果。</p>");
+    } else if(info.outlierCount > 0 && info.excluded){
+      parts.push("<p><b>异常点：</b>已排除 " + info.outlierCount +
+                 " 个疑似异常点，当前指标基于剩余 " + info.n + " 个数据点计算，报告中需注明该处理。</p>");
+    } else if(info.outlierCount === 0 && info.excluded){
+      parts.push("<p><b>异常点：</b>未检测到超过 2σ 的疑似异常点，数据保持完整。</p>");
+    }
+
+    if(info.model === "linear" && r2 < 0.95){
+      parts.push("<p><b>下一步：</b>线性关系不够强，可切换二次多项式或指数模型再比较 R²。</p>");
+    }
+
+    els.interp.innerHTML = '<div class="t">自动解读</div>' + parts.join("");
+  }
+
+  function render(){
+    var ds = DATASETS[els.ds.value];
+    var model = els.model.value;
+    var allPts = ds.points.map(function(p){ return { x:p[0], y:p[1] }; });
+
+    // 第一次拟合用于识别异常点
+    var firstFit = doFit(allPts, model);
+    if(!firstFit || firstFit.error){
+      els.chart.innerHTML = "";
+      els.stats.innerHTML = "";
+      els.interp.innerHTML = '<div class="t">自动解读</div><p>' +
+        (firstFit && firstFit.error === "exp_nonpositive"
+          ? "该数据中存在小于或等于 0 的 Y 值，不适用指数拟合，请改用线性或二次模型。"
+          : "当前数据无法完成拟合，请检查数据。") + "</p>";
+      renderChart(ds, allPts, new Set(), null);
+      return;
+    }
+
+    var firstEval = evaluate(allPts, firstFit);
+    var sigma = stdOf(firstEval.residuals);
+    var outlierIdx = [];
+    for(var i=0;i<firstEval.residuals.length;i++){
+      if(sigma > 0 && Math.abs(firstEval.residuals[i]) > 2 * sigma) outlierIdx.push(i);
+    }
+    var outlierSet = new Set(outlierIdx);
+
+    var useExclude = els.exclude.checked && outlierIdx.length > 0;
+    var fitPts = allPts;
+    if(useExclude){
+      fitPts = allPts.filter(function(_, idx){ return !outlierSet.has(idx); });
+    }
+
+    // 样本数校验
+    var minN = model === "quad" ? 4 : 3;
+    if(fitPts.length < minN){
+      els.chart.innerHTML = "";
+      els.stats.innerHTML = "";
+      els.interp.innerHTML = '<div class="t">自动解读</div><p>有效数据点不足（当前 ' +
+        fitPts.length + ' 个，' + (model === "quad" ? "二次多项式至少需要 4 个" : "至少需要 3 个") +
+        '），暂时无法拟合。</p>';
+      renderChart(ds, allPts, outlierSet, null);
+      return;
+    }
+
+    var fit = doFit(fitPts, model);
+    if(!fit || fit.error){
+      els.chart.innerHTML = "";
+      els.stats.innerHTML = "";
+      els.interp.innerHTML = '<div class="t">自动解读</div><p>' +
+        (fit && fit.error === "exp_nonpositive"
+          ? "排除异常点后仍存在小于或等于 0 的 Y 值，不适用指数拟合。"
+          : "拟合失败，请检查数据或更换模型。") + "</p>";
+      renderChart(ds, allPts, outlierSet, null);
+      return;
+    }
+
+    var ev = evaluate(fitPts, fit);
+    fit.excluded = useExclude;
+
+    var stats = [
+      { k:"拟合模型", v:fit.label },
+      { k:"R²", v:fmt(ev.r2) },
+      { k:"RMSE", v:fmt(ev.rmse), u:ds.yUnit },
+      { k:"参与点数", v:String(fitPts.length) },
+      { k:"排除点数", v:String(useExclude ? outlierSet.size : 0) }
+    ];
+
+    if(model === "linear"){
+      stats.splice(1, 0, { k:"斜率 a", v:fmt(fit.params.a) });
+      stats.splice(2, 0, { k:"截距 b", v:fmt(fit.params.b) });
+    } else if(model === "quad"){
+      stats.splice(1, 0, { k:"a", v:fmt(fit.params.a) });
+      stats.splice(2, 0, { k:"b", v:fmt(fit.params.b) });
+      stats.splice(3, 0, { k:"c", v:fmt(fit.params.c) });
+    } else {
+      stats.splice(1, 0, { k:"系数 a", v:fmt(fit.params.a) });
+      stats.splice(2, 0, { k:"系数 b", v:fmt(fit.params.b) });
+    }
+
+    renderChart(ds, allPts, outlierSet, fit);
+    renderStats({ stats:stats });
+    interpret({
+      model:model,
+      modelLabel:fit.label,
+      params:fit.params,
+      r2:ev.r2,
+      n:fitPts.length,
+      ds:ds,
+      outlierCount:outlierIdx.length,
+      excluded:useExclude
+    });
+  }
+
+  els.ds.addEventListener("change", render);
+  els.model.addEventListener("change", render);
+  els.exclude.addEventListener("change", render);
+
+  render();
+})();
+</script>
+</body>
+</html>
