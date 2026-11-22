@@ -1,0 +1,73 @@
+LabLens 包内复核结果
+验收日期：2026-11-23
+执行目录：lablens-submission/
+
+$ node tests/final-regression.js
+PASS CSV：标准表头、单位与数据
+PASS CSV：仪器说明行与制表符
+PASS CSV：引号、分隔符和千分位
+PASS CSV：缺测单元格按列对保留
+PASS CSV：引号字段内的换行属于同一单元格
+PASS CSV：未闭合引号明确报错
+PASS CSV：多余列不再静默丢弃
+PASS CSV：少于两个数值列时明确报错
+PASS 数值：Unicode 负号
+PASS 编码：UTF-16LE 自动识别
+PASS 编码：GBK 中文表头自动识别
+PASS CSV：5,001 行触发明确上限
+PASS 线性拟合：精确恢复系数
+PASS 二次拟合：精确恢复系数
+PASS 指数拟合：恢复 a 与 b
+PASS 拟合：微小 X 量级保持稳定
+PASS 拟合：排除点不参与计算
+PASS 拟合：指数模型拒绝非正 Y
+PASS 拟合：X 无变化时明确报错
+PASS 拟合：常量 Y 的 R² 为不可定义
+PASS 视图：网格与拟合曲线开关随数据集保存
+PASS 分享：压缩编码、解码与完整视图还原
+PASS 分享：无压缩支持时使用兼容编码
+PASS 分享：实际构建链接完整还原关闭的图表开关
+PASS 分享：畸形数据明确拒绝
+PASS 分享：超长文本明确拒绝而非静默截断
+PASS 导入：旧文件异步回调不会覆盖新数据
+PASS 导入：无效新文件也会使旧读取回调失效
+PASS 分享：旧解压回调不会覆盖更新的本地数据
+
+29 checks passed
+
+$ node tests/static-check.js
+75 unique IDs; 95 DOM references resolved
+52 inline handlers resolved
+Script 1 syntax OK
+Script 2 syntax OK
+Script 3 syntax OK
+Script 4 syntax OK
+
+$ sha256sum lablens-mvp/index.html lablens-submission/app/index.html
+12fca856222d5bac8844bf6594bb544b82a57ccf61d2df1082b3e88ddddeb010  lablens-mvp/index.html
+12fca856222d5bac8844bf6594bb544b82a57ccf61d2df1082b3e88ddddeb010  lablens-submission/app/index.html
+
+材料静态复核
+lablens-submission.html: 9 unique IDs; local references OK
+acceptance.html: 10 unique IDs; local references OK
+demo.html: 8 unique IDs; local references OK
+46 local file references and 3 internal anchors resolved; CSS fonts OK
+三份材料首行标记、zh-CN、title 均通过；未发现模板或本地绝对路径残留。
+
+材料浏览器复核（本地 HTTP，2026-11-23）
+桌面视口：1280px；三份页面 clientWidth=1265、scrollWidth=1265，无页面级横向溢出。
+作品说明书：7 个章节；5 张截图在 390px 实测容器中均加载成功。
+总验收报告：7 个章节、50 个“通过”结果行；#evidence 直接复核时 4 张截图全部加载成功。
+演示答辩稿：6 个章节、9 张口播卡片、Q1-Q10 共 10 项。
+三份页面控制台无 error/warning（仅浏览器工具 log）。
+
+390px 实测容器（tests/materials-viewport-check.html）
+作品说明书：viewportWidth=390，clientWidth=375，scrollWidth=375，pageOverflow=false。
+总验收报告：viewportWidth=390，clientWidth=375，scrollWidth=375，pageOverflow=false。
+演示答辩稿：viewportWidth=390，clientWidth=375，scrollWidth=375，pageOverflow=false。
+三份页面双列网格均重排为 347px 单列；宽表格在 .table-wrap 内 overflow-x=auto，未撑破页面。
+
+打印规则静态复核
+@media print 隐藏 .topnav/.actions；取消表格高度与溢出限制；表头跨页重复；
+章节分页，卡片、图片、口播、提示与问答设置 break-inside=avoid。
+说明：此项为打印样式规则检查，未宣称生成并人工查验全页 PDF。
