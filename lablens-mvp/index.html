@@ -779,11 +779,11 @@ html{scroll-padding-top:120px;}
         </div>
         <label class="switch" style="padding-top:4px;">
           <span>显示网格线</span>
-          <input type="checkbox" id="gridToggle" checked onchange="renderAll()"><i class="track"></i>
+          <input type="checkbox" id="gridToggle" checked onchange="onChartOptionChange()"><i class="track"></i>
         </label>
         <label class="switch">
           <span>显示拟合曲线</span>
-          <input type="checkbox" id="fitShowToggle" checked onchange="renderAll()"><i class="track"></i>
+          <input type="checkbox" id="fitShowToggle" checked onchange="onChartOptionChange()"><i class="track"></i>
         </label>
       </div>
 
@@ -1082,7 +1082,8 @@ const SAMPLES = {
 let DATA = null;
 const blankState = () => ({
   xKey: '', yKey: '', model: 'linear', chart: 'scatter',
-  excluded: new Set(), xLabel: '', yLabel: '', stage: 1
+  excluded: new Set(), xLabel: '', yLabel: '', stage: 1,
+  showGrid: true, showFit: true
 });
 let state = blankState();
 const store = { datasets: [], active: -1 };
@@ -1152,6 +1153,8 @@ function makeView(ds, numericCols) {
   return {
     xKey, yKey, model,
     chart: ['scatter', 'line', 'bar'].includes(preset.chart) ? preset.chart : 'scatter',
+    showGrid: preset.showGrid !== false,
+    showFit: preset.showFit !== false,
     excluded: new Set((preset.excluded || []).filter((i) => Number.isInteger(i) && i >= 0 && i < ds.rows.length)),
     xLabel: String(preset.xLabel || '').slice(0, 60),
     yLabel: String(preset.yLabel || '').slice(0, 60),
@@ -1160,6 +1163,8 @@ function makeView(ds, numericCols) {
 }
 
 function loadDataset(ds) {
+  importSeq++;
+  shareLoadSeq++;
   setImportStatus(null);
   const numericCols = numericColsOf(ds);
   if (numericCols.length < 2) {
@@ -1181,6 +1186,7 @@ function loadDataset(ds) {
 
 function activateDataset(index, isNew) {
   if (index < 0 || index >= store.datasets.length) return;
+  shareLoadSeq++;
   store.active = index;
   const ds = store.datasets[index];
   DATA = ds;
@@ -1189,8 +1195,8 @@ function activateDataset(index, isNew) {
   $('crumb').innerHTML = '工作台 / <b>' + esc(shortName(ds.name)) + '</b>';
   $('xLabelIn').value = state.xLabel || '';
   $('yLabelIn').value = state.yLabel || '';
-  $('gridToggle').checked = true;
-  $('fitShowToggle').checked = true;
+  $('gridToggle').checked = state.showGrid !== false;
+  $('fitShowToggle').checked = state.showFit !== false;
   document.querySelectorAll('#chartTypeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.type === state.chart));
   document.querySelectorAll('#modelSeg button').forEach((b) => b.classList.toggle('on', b.dataset.model === state.model));
   fillColumnSelects();
@@ -1302,6 +1308,11 @@ function onAxisLabel() {
     renderAll();
   }, 180);
 }
+function onChartOptionChange() {
+  state.showGrid = $('gridToggle').checked;
+  state.showFit = $('fitShowToggle').checked;
+  renderAll();
+}
 function setChartType(t) {
   state.chart = t;
   document.querySelectorAll('#chartTypeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.type === t));
@@ -1331,6 +1342,7 @@ function setStage(n) {
 const MAX_ROWS = 5000;
 const MAX_COLS = 20;
 const MAX_BYTES = 8 * 1024 * 1024;
+let importSeq = 0;
 
 function setImportStatus(kind, title, sub) {
   const box = $('importStatus');
@@ -1343,6 +1355,28 @@ function setImportStatus(kind, title, sub) {
       : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>') + '</span>';
   box.className = 'import-status show ' + kind;
   box.innerHTML = icon + '<div><b>' + esc(title) + '</b>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div>';
+}
+
+/* 按 CSV 记录拆分，保留引号字段内的换行，避免 Excel 多行文本被拆成数据行 */
+function splitCSVRecords(text) {
+  const src = String(text).replace(/^\uFEFF/, '');
+  const records = [];
+  let cur = '', q = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === '"') {
+      cur += ch;
+      if (q && src[i + 1] === '"') { cur += '"'; i++; }
+      else q = !q;
+    } else if ((ch === '\n' || ch === '\r') && !q) {
+      if (cur.trim()) records.push(cur);
+      cur = '';
+      if (ch === '\r' && src[i + 1] === '\n') i++;
+    } else cur += ch;
+  }
+  if (q) throw new Error('CSV 中存在未闭合的引号，请检查多行备注或另存为标准 CSV');
+  if (cur.trim()) records.push(cur);
+  return records;
 }
 
 function parseCSVLine(line, d) {
@@ -1442,7 +1476,7 @@ function pickDefaultPair(columns, rows) {
 }
 
 function parseTable(text, name) {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).filter((l) => l.trim() !== '');
+  const lines = splitCSVRecords(text);
   if (!lines.length) throw new Error('文件内容为空');
   const start = findTableStart(lines);
   if (!start) throw new Error('没有找到可识别的表格结构，请确认文件包含表头和至少两列数据');
@@ -1463,9 +1497,12 @@ function parseTable(text, name) {
   });
 
   const rows = [];
-  body.forEach((line) => {
+  body.forEach((line, rowIndex) => {
     const cells = parseCSVLine(line, d);
     if (cells.every((c) => c === '')) return;
+    if (cells.length > keys.length) {
+      throw new Error('第 ' + (start.index + 2 + rowIndex) + ' 行有 ' + cells.length + ' 列，表头为 ' + keys.length + ' 列，请检查是否存在多余分隔符');
+    }
     const row = {};
     keys.forEach((k, i) => {
       const raw = cells[i] === undefined ? '' : cells[i];
@@ -1500,6 +1537,7 @@ function onFilePicked(e) {
 
 function handleFile(file) {
   const name = file.name || '数据文件';
+  const ticket = ++importSeq;
   if (!/\.(csv|txt)$/i.test(name)) {
     setImportStatus('err', '格式不支持', '当前只支持 .csv 或 .txt 文件，请另存后再试。');
     toast('暂不支持该格式，请上传 .csv 或 .txt 文件', 'err');
@@ -1513,6 +1551,7 @@ function handleFile(file) {
   setImportStatus('loading', '正在解析「' + name + '」…', '文件只在本机浏览器读取，不会上传');
   const reader = new FileReader();
   reader.onload = () => {
+    if (ticket !== importSeq) return;
     try {
       const dec = decodeBuffer(reader.result);
       const ds = parseTable(dec.text, name);
@@ -1525,6 +1564,7 @@ function handleFile(file) {
     }
   };
   reader.onerror = () => {
+    if (ticket !== importSeq) return;
     setImportStatus('err', '读取文件失败', '请重新选择文件，或换用 Chrome / Edge 浏览器重试。');
     toast('读取文件失败，请重试', 'err');
   };
@@ -1689,13 +1729,13 @@ function fitOnce(model) {
   const ssRes = residuals.reduce((s, q) => s + q.r * q.r, 0);
   const ybar = used.reduce((s, p) => s + p.y, 0) / used.length;
   const ssTot = used.reduce((s, p) => s + (p.y - ybar) * (p.y - ybar), 0);
-  const r2 = ssTot === 0 ? (ssRes === 0 ? 1 : 0) : 1 - ssRes / ssTot;
+  const r2 = ssTot === 0 ? NaN : 1 - ssRes / ssTot;
   const rmse = Math.sqrt(ssRes / used.length);
   const dof = Math.max(1, used.length - (model === 'quad' ? 3 : 2));
   const sigma = Math.sqrt(ssRes / dof);
   const outliers = residuals.filter((q) => Math.abs(q.r) > 2 * sigma).map((q) => q.i);
 
-  return { ...base, ok: true, coef, predict, eq, residuals, outliers, sigma, r2, rmse, n: used.length };
+  return { ...base, ok: true, coef, predict, eq, residuals, outliers, sigma, r2, rmse, n: used.length, constantY: ssTot === 0 };
 }
 
 function r2Level(r2) {
@@ -1738,8 +1778,9 @@ function renderStats() {
     return;
   }
   const lv = r2Level(r.r2);
-  $('statR2').textContent = r.r2.toFixed(4);
-  $('statR2Foot').textContent = lv.label;
+  const r2Text = isFinite(r.r2) ? r.r2.toFixed(4) : '—';
+  $('statR2').textContent = r2Text;
+  $('statR2Foot').textContent = r.constantY ? 'Y 无变化，R² 不可定义' : lv.label;
   $('statR2Card').className = 'stat ' + lv.cls;
   $('statRmse').textContent = fmt(r.rmse, 4);
   $('statN').textContent = r.n + ' / ' + r.pts.length;
@@ -1747,7 +1788,7 @@ function renderStats() {
   $('statOut').textContent = r.outliers.length;
   $('statOutFoot').textContent = '阈值 2σ = ' + fmt(2 * r.sigma, 4);
   $('statOutCard').className = 'stat ' + (r.outliers.length ? 'bad' : '');
-  flashIfChanged('statR2', r.r2.toFixed(4));
+  flashIfChanged('statR2', r2Text);
   flashIfChanged('statOut', r.outliers.length);
   flashIfChanged('statRmse', fmt(r.rmse, 4));
 }
@@ -1768,16 +1809,19 @@ function renderFitPanel() {
   }
 
   box.innerHTML = '<b>' + esc(r.eq) + '</b>' +
-    '<span style="color:#7b8492;margin-left:14px;">R² = ' + r.r2.toFixed(4) + ' · RMSE = ' + fmt(r.rmse, 4) + ' · n = ' + r.n + '</span>';
+    '<span style="color:#7b8492;margin-left:14px;">R² = ' + (isFinite(r.r2) ? r.r2.toFixed(4) : '不可定义') + ' · RMSE = ' + fmt(r.rmse, 4) + ' · n = ' + r.n + '</span>';
 
   let w = '';
+  if (r.constantY) {
+    w += '<div class="fit-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17.2v.1"/></svg><div><b>Y 值没有变化：</b>当前参与拟合的 Y 值完全相同，R² 在统计上不可定义，不能据此判断关系强度或解释率。</div></div>';
+  }
   if (r.outliers.length) {
     const list = r.outliers.map((i) => {
       const q = r.residuals.find((v) => v.i === i);
       return '第 ' + (i + 1) + ' 组（残差 ' + (q.r >= 0 ? '+' : '') + fmt(q.r, 3) + '）';
     }).join('、');
     w += '<div class="fit-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17.2v.1"/></svg><div><b>发现 ' + r.outliers.length + ' 个疑似异常点：</b>' + list + '。残差超过 2σ（' + fmt(2 * r.sigma, 3) + '），已用红点标出，未自动删除。请先核对原始记录再决定是否排除。</div></div>';
-  } else if (!state.excluded.size) {
+  } else if (!state.excluded.size && !r.constantY) {
     w += '<div class="fit-warn" style="background:#f2fbf9;border-color:#cdeae4;color:#0b5b52;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg><div>未发现超过 2σ 的疑似异常点，数据一致性较好。</div></div>';
   }
   if (state.excluded.size) {
@@ -1801,7 +1845,7 @@ function excludeOutliers() {
   FIT.outliers.forEach((i) => state.excluded.add(i));
   renderAll();
   const r = FIT;
-  toast('已排除异常点，重新拟合 R² = ' + (r && r.ok ? r.r2.toFixed(4) : '—'), 'ok');
+  toast('已排除异常点，重新拟合 R² = ' + (r && r.ok && isFinite(r.r2) ? r.r2.toFixed(4) : '—'), 'ok');
   setStage(3);
 }
 function restoreAll() {
@@ -2145,6 +2189,14 @@ function renderInsight() {
     return;
   }
 
+  if (r.constantY) {
+    body.innerHTML = '<p><b>结论：</b>当前参与拟合的 ' + esc(yc.name) + ' 值完全相同，R² 在统计上不可定义，不能据此判断它与 ' + esc(xc.name) + ' 的关系强度或解释率。</p>' +
+      '<div class="bullet"><span class="n">1</span><div>拟合方程和 RMSE 仍可描述当前数据，但不代表存在可验证的变量关系。</div></div>' +
+      '<div class="bullet"><span class="n">2</span><div>请检查是否选错 Y 列、单位或数据录入是否有误；若研究变量关系，需要包含有变化的 Y 观测值。</div></div>';
+    fine.textContent = '依据：最小二乘拟合 · 参与点 ' + r.n + ' 个 · Y 无变化，R² 不可定义。未生成关系强度或解释率结论。';
+    return;
+  }
+
   const r2 = r.r2;
   const label = MODEL_LABEL[state.model];
   const bullets = [];
@@ -2182,7 +2234,7 @@ function renderInsight() {
     const all = fitOnce(state.model);
     state.excluded = saved;
     if (all.ok) {
-      bullets.push('与排除前相比，R² 由 <b>' + all.r2.toFixed(4) + '</b> 提升至 <b>' + r2.toFixed(4) + '</b>；若排除依据不充分，建议保留原始点并在报告中说明。');
+      bullets.push('与排除前相比，R² 由 <b>' + all.r2.toFixed(4) + '</b> 变为 <b>' + r2.toFixed(4) + '</b>；若排除依据不充分，建议保留原始点并在报告中说明。');
     }
   }
 
@@ -2279,7 +2331,7 @@ function openReport() {
   const stats = r.ok ? [
     ['拟合模型', MODEL_LABEL[state.model] + (state.model === 'linear' ? '（y = ax + b）' : state.model === 'quad' ? '（y = ax² + bx + c）' : '（y = a·e^(bx)）')],
     ['拟合方程', r.eq],
-    ['R²', r.r2.toFixed(4)],
+    ['R²', isFinite(r.r2) ? r.r2.toFixed(4) : '不可定义（Y 无变化）'],
     ['RMSE', fmt(r.rmse, 4)],
     ['参与拟合点', r.n + ' / ' + r.pts.length],
     ['疑似异常点', r.outliers.length + ' 个'],
@@ -2316,6 +2368,7 @@ async function writeClipboard(text) {
   try {
     await navigator.clipboard.writeText(text);
     toast('已复制到剪贴板', 'ok');
+    return true;
   } catch (e) {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -2323,9 +2376,13 @@ async function writeClipboard(text) {
     ta.style.opacity = '0';
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); toast('已复制到剪贴板', 'ok'); }
-    catch (err) { toast('复制失败，请手动选择文本', 'err'); }
+    let copied = false;
+    try { copied = document.execCommand('copy'); }
+    catch (err) { copied = false; }
     ta.remove();
+    if (copied) toast('已复制到剪贴板', 'ok');
+    else toast('自动复制失败，请手动选择文本后复制', 'err');
+    return copied;
   }
 }
 
@@ -2341,7 +2398,7 @@ function copyReport() {
   const r = FIT;
   let t = '实验数据简要分析报告\n数据源：' + DATA.name + '\n分析时间：' + new Date().toLocaleString('zh-CN', { hour12: false }) + '\n';
   if (r.ok) {
-    t += '拟合模型：' + MODEL_LABEL[state.model] + '\n拟合方程：' + r.eq + '\nR² = ' + r.r2.toFixed(4) + ' · RMSE = ' + fmt(r.rmse, 4) + '\n参与点：' + r.n + ' / ' + r.pts.length + ' · 疑似异常点：' + r.outliers.length + ' 个 · 已排除：' + state.excluded.size + ' 个\n\n';
+    t += '拟合模型：' + MODEL_LABEL[state.model] + '\n拟合方程：' + r.eq + '\nR² = ' + (isFinite(r.r2) ? r.r2.toFixed(4) : '不可定义（Y 无变化）') + ' · RMSE = ' + fmt(r.rmse, 4) + '\n参与点：' + r.n + ' / ' + r.pts.length + ' · 疑似异常点：' + r.outliers.length + ' 个 · 已排除：' + state.excluded.size + ' 个\n\n';
   }
   t += '数据解读：\n' + plainInsight() + '\n\n说明：疑似异常点按残差 > 2σ 标记，未自动删除；数据仅在本机处理。';
   writeClipboard(t);
@@ -2442,8 +2499,8 @@ function renderCompareBody() {
       '<div class="cmp-sub">' + esc(ds.source || '本地数据') + ' · ' + ds.rows.length + ' 行</div>' +
       '<div class="cmp-mini" id="cmp-mini-' + ds.id + '"></div>' +
       (ok
-        ? '<div class="cmp-r2">' + fit.r2.toFixed(4) + '</div>' +
-          '<div class="cmp-meta">R² · ' + MODEL_LABEL[model] + '模型</div>' +
+        ? '<div class="cmp-r2">' + (isFinite(fit.r2) ? fit.r2.toFixed(4) : '—') + '</div>' +
+          '<div class="cmp-meta">' + (isFinite(fit.r2) ? 'R²' : 'R² 不可定义（Y 无变化）') + ' · ' + MODEL_LABEL[model] + '模型</div>' +
           '<div class="cmp-eq">' + esc(fit.eq) + '</div>' +
           '<div class="cmp-meta">RMSE ' + fmt(fit.rmse, 4) + ' · n ' + fit.n + '/' + fit.pts.length +
           '<br>疑似异常 ' + fit.outliers.length + ' · 已排除 ' + ds.view.excluded.size + '</div>'
@@ -2522,22 +2579,38 @@ function buildSharePayload() {
   const cols = DATA.columns;
   const numeric = numericColsOf(DATA);
   const idx = (key) => cols.findIndex((c) => c.key === key);
+  if (DATA.name.length > 80) throw new Error('数据集名称超过 80 字，请重命名后再分享');
+  if (cols.some((c) => c.name.length > 60 || (c.unit || '').length > 20)) {
+    throw new Error('列名或单位过长，请精简后再分享');
+  }
+  if ((state.xLabel || '').length > 60 || (state.yLabel || '').length > 60) {
+    throw new Error('坐标轴标题最多支持 60 字，请精简后再分享');
+  }
+  const rows = DATA.rows.map((r, rowIndex) => cols.map((c) => {
+    const v = r[c.key];
+    if (typeof v === 'number' && isFinite(v)) return v;
+    const text = v == null ? '' : String(v);
+    if (text.length > 120) {
+      throw new Error('第 ' + (rowIndex + 1) + ' 行「' + c.name + '」超过 120 字，请精简文本后再分享');
+    }
+    return text;
+  }));
   return {
     v: 1,
     name: DATA.name,
     cols: cols.map((c) => [c.name, c.unit || '', numeric.some((n) => n.key === c.key) ? 1 : 0]),
-    rows: DATA.rows.slice(0, 500).map((r) => cols.map((c) => {
-      const v = r[c.key];
-      if (typeof v === 'number' && isFinite(v)) return v;
-      return v == null ? '' : String(v).slice(0, 120);
-    })),
+    rows,
     view: {
       x: idx(state.xKey), y: idx(state.yKey), model: state.model, chart: state.chart,
       xLabel: state.xLabel, yLabel: state.yLabel,
+      showGrid: state.showGrid !== false, showFit: state.showFit !== false,
       excluded: [...state.excluded].filter((i) => i < 500)
     }
   };
 }
+
+let shareSeq = 0;
+let shareLoadSeq = 0;
 
 async function openShare() {
   if (!DATA) { toast('请先载入数据', 'err'); return; }
@@ -2545,6 +2618,8 @@ async function openShare() {
     toast('分享链接最多支持 500 行，请先精简数据', 'err');
     return;
   }
+  const ticket = ++shareSeq;
+  const dataset = DATA;
   const box = $('shareUrl');
   const meta = $('shareMeta');
   const size = $('shareSize');
@@ -2554,6 +2629,7 @@ async function openShare() {
   $('shareOverlay').classList.add('open');
   try {
     const code = await packShare(buildSharePayload());
+    if (ticket !== shareSeq || DATA !== dataset) return;
     const base = (location.origin && location.origin !== 'null')
       ? location.origin + location.pathname
       : location.href.split('#')[0];
@@ -2562,15 +2638,17 @@ async function openShare() {
     meta.textContent = '数据只编码在链接中，不会上传服务器';
     size.textContent = url.length.toLocaleString() + ' 字符' + (url.length > 100000 ? ' · 链接较长，部分聊天工具可能截断' : '');
   } catch (e) {
+    if (ticket !== shareSeq || DATA !== dataset) return;
     box.value = '';
     meta.textContent = '生成失败：' + e.message;
   }
 }
 
-function copyShareLink() {
+async function copyShareLink() {
   const url = $('shareUrl').value.trim();
-  if (!/^https?:\/\//.test(url)) { toast('链接尚未生成，请稍候', 'err'); return; }
-  writeClipboard(url);
+  if (!/#s=(?:gz|js)\.[A-Za-z0-9_-]+/.test(url)) { toast('链接尚未生成，请稍候', 'err'); return; }
+  const copied = await writeClipboard(url);
+  if (!copied) { $('shareUrl').focus(); $('shareUrl').select(); }
 }
 
 function datasetFromShare(p) {
@@ -2613,6 +2691,8 @@ function datasetFromShare(p) {
       yKey: columns[v.y] ? columns[v.y].key : undefined,
       model: ['linear', 'quad', 'exp'].includes(v.model) ? v.model : 'linear',
       chart: ['scatter', 'line', 'bar'].includes(v.chart) ? v.chart : 'scatter',
+      showGrid: v.showGrid !== false,
+      showFit: v.showFit !== false,
       xLabel: String(v.xLabel || '').slice(0, 60),
       yLabel: String(v.yLabel || '').slice(0, 60),
       excluded: Array.isArray(v.excluded)
@@ -2622,17 +2702,22 @@ function datasetFromShare(p) {
 }
 
 async function initShareFromHash() {
+  const ticket = ++shareLoadSeq;
   const hash = location.hash.slice(1);
   if (!hash || hash.indexOf('s=') < 0) return;
   const code = new URLSearchParams(hash).get('s');
   if (!code) return;
   if (code.length > 2000000) { toast('分享链接过长，无法打开', 'err'); return; }
   try {
-    loadDataset(datasetFromShare(await unpackShare(code)));
+    const ds = datasetFromShare(await unpackShare(code));
+    if (ticket !== shareLoadSeq) return;
+    loadDataset(ds);
   } catch (e) {
-    toast('分享链接无法解析：' + e.message, 'err');
+    if (ticket === shareLoadSeq) toast('分享链接无法解析：' + e.message, 'err');
   }
 }
+
+window.addEventListener('hashchange', initShareFromHash);
 
 /* keyboard */
 document.addEventListener('keydown', (e) => {
