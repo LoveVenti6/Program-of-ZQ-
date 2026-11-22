@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LabLens · 实验数据小助手</title>
-<meta name="description" content="导入实验 CSV，自动出图、拟合并用大白话解读数据。纯前端本地计算，数据不上传。">
+<meta name="description" content="LabLens 实验数据小助手：本地导入 CSV，自动绘图、拟合、标记疑似异常点并生成可复核的实验解读与报告。无需登录，数据不上传。">
 <meta name="theme-color" content="#1d4ed8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M8 24V9h5l3 4h8v11' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='13' cy='19' r='1.6' fill='%23fff'/%3E%3Ccircle cx='18' cy='15' r='1.6' fill='%23fff'/%3E%3Ccircle cx='23' cy='20' r='1.6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Ccircle cx='11' cy='20' r='2.2' fill='white'/%3E%3Ccircle cx='17' cy='13' r='2.2' fill='white'/%3E%3Ccircle cx='23' cy='21' r='2.2' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
     --bg:#f5f6f8; --surface:#fff; --ink:#161b22; --ink2:#3b4450; --muted:#737c88;
@@ -450,6 +450,131 @@
     .report .r-chart,.report .r-sec{page-break-inside:avoid;}
   }
   @page{margin:14mm;}
+
+/* ---------- 数据集栏 ---------- */
+.ds-bar{
+  position:sticky;top:60px;z-index:35;display:flex;align-items:center;gap:8px;
+  margin:0 0 16px;padding:7px 9px;background:rgba(255,255,255,.94);
+  backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 1px 2px rgba(16,24,40,.04);
+}
+.ds-label{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);padding:0 4px 0 2px;white-space:nowrap;}
+.ds-tabs{display:flex;align-items:center;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:1px;scrollbar-width:thin;}
+.ds-tabs::-webkit-scrollbar{height:4px;}
+.ds-tabs::-webkit-scrollbar-thumb{background:#dfe4eb;border-radius:2px;}
+.ds-tab{
+  display:flex;align-items:center;gap:5px;height:32px;padding:0 4px 0 11px;flex:0 0 auto;max-width:240px;
+  border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-size:12.5px;
+  color:var(--ink2);transition:background .15s,border-color .15s,color .15s;
+}
+.ds-tab:hover{background:#f7f9fc;}
+.ds-tab.on{background:var(--accent-soft);border-color:#c9d8ff;color:var(--accent);font-weight:650;}
+.ds-tab .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:178px;}
+.ds-x{
+  width:20px;height:20px;border:0;background:transparent;border-radius:5px;color:#98a1ad;
+  font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;
+}
+.ds-x:hover{background:#e8edf5;color:var(--ink);}
+.ds-bar .btn{flex:0 0 auto;}
+.ds-bar .btn:disabled{opacity:.4;}
+
+/* 返回当前分析 */
+.resume-pill{
+  position:fixed;right:22px;bottom:22px;z-index:60;display:inline-flex;align-items:center;gap:8px;
+  height:42px;padding:0 16px;border-radius:999px;border:1px solid #c9d8ff;background:#fff;
+  color:var(--accent);font-size:12.8px;font-weight:650;cursor:pointer;
+  box-shadow:0 10px 30px rgba(29,78,216,.18);animation:pop .2s ease-out;
+}
+.resume-pill:hover{background:var(--accent-soft);}
+body.app-mode .resume-pill{display:none !important;}
+
+/* ---------- 数据集对比 ---------- */
+.cmp-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px;}
+.cmp-pick{display:flex;flex-wrap:wrap;gap:7px;}
+.cmp-chk{
+  display:inline-flex;align-items:center;gap:6px;font-size:12.3px;color:var(--ink2);
+  border:1px solid var(--line);border-radius:999px;padding:5px 11px 5px 8px;cursor:pointer;background:#fff;
+  max-width:240px;
+}
+.cmp-chk.on{background:var(--accent-soft);border-color:#c9d8ff;color:var(--accent);font-weight:650;}
+.cmp-chk input{accent-color:var(--accent);margin:0;}
+.cmp-chk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cmp-model{display:flex;align-items:center;gap:7px;margin-left:auto;font-size:11.8px;color:var(--muted);}
+.cmp-model select{
+  font:inherit;font-size:12.3px;color:var(--ink);padding:6px 26px 6px 9px;border:1px solid #d6dce4;
+  border-radius:8px;background:#fff;cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%236b7480' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat:no-repeat;background-position:right 9px center;
+}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:12px;}
+.cmp-card{position:relative;border:1px solid var(--line);border-radius:12px;padding:14px 15px;background:#fff;}
+.cmp-card.best{border-color:#bfe3dc;box-shadow:0 0 0 2px rgba(15,118,110,.08);}
+.cmp-card h5{margin:0 0 2px;font-size:13.5px;padding-right:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cmp-sub{font-size:10.8px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cmp-mini{height:58px;margin:9px 0 4px;}
+.cmp-mini svg{width:100%;height:100%;display:block;}
+.cmp-r2{font-size:25px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:4px;}
+.cmp-meta{font-size:11.2px;color:var(--muted);line-height:1.65;margin-top:2px;}
+.cmp-eq{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.4px;color:var(--ink2);
+  background:#f7f9fc;border-radius:7px;padding:6px 8px;margin:7px 0;word-break:break-all;
+}
+.cmp-badge{
+  position:absolute;top:11px;right:11px;font-size:9.8px;font-weight:700;letter-spacing:.03em;
+  color:#0b5b52;background:#e6f5f2;border:1px solid #cdeae4;border-radius:999px;padding:2px 7px;
+}
+.cmp-empty{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12.5px;padding:28px 10px;border:1px dashed var(--line);border-radius:10px;}
+
+/* ---------- 分享 ---------- */
+.share-note{
+  display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);border:1px solid var(--warn-line);
+  color:#7a5200;border-radius:10px;padding:11px 13px;font-size:12.2px;line-height:1.7;margin-bottom:14px;
+}
+.share-note svg{width:16px;height:16px;flex:0 0 16px;margin-top:1px;color:#b45309;}
+.share-url{
+  width:100%;min-height:88px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:11.4px;line-height:1.55;padding:10px 12px;border:1px solid var(--line);border-radius:9px;
+  background:#f8fafc;color:var(--ink2);word-break:break-all;
+}
+.share-meta{font-size:11.3px;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+
+/* ---------- 成品感细节 ---------- */
+html{scroll-padding-top:120px;}
+.modal{max-height:92dvh;display:flex;flex-direction:column;}
+.modal-body{overflow:auto;-webkit-overflow-scrolling:touch;}
+.modal-foot{flex:0 0 auto;}
+.sample{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;}
+.sample:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(16,24,40,.08);}
+.btn{transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .1s;}
+.btn:active{transform:translateY(1px);}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important;}
+}
+@media (max-width:760px){
+  .ds-bar{top:60px;margin:0 0 12px;padding:6px 7px;border-radius:10px;gap:6px;}
+  .workspace{grid-template-columns:minmax(0,1fr);}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .export-bar{padding:12px 13px;}
+  .export-bar .tx{flex:1 1 100%;}
+  .export-bar .grow{display:none;}
+  .export-bar .btn{flex:1 1 calc(50% - 5px);}
+  .ds-label{display:none;}
+  .ds-tab{max-width:190px;height:34px;}
+  .ds-tab .t{max-width:118px;}
+  .ds-bar .btn{height:34px;padding:0 10px;}
+  .ds-bar .btn .btn-txt{display:none;}
+  .cmp-toolbar{gap:8px;}
+  .cmp-model{margin-left:0;width:100%;justify-content:space-between;}
+  .cmp-grid{grid-template-columns:1fr;}
+  .overlay{padding:12px;align-items:flex-start;}
+  .modal{max-height:94dvh;}
+  .modal-body{padding:16px;}
+  .field-row{grid-template-columns:1fr;}
+  .export-bar .btn{flex:1 1 44%;}
+  .resume-pill{right:14px;bottom:14px;max-width:calc(100vw - 28px);}
+  .resume-pill .rp-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .chart-toolbar{flex-wrap:wrap;row-gap:8px;}
+}
 </style>
 </head>
 <body>
@@ -483,7 +608,7 @@
     <div>
       <span class="eyebrow">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
-        实验数据 · 智能解读
+        实验数据 · 自动解读
       </span>
       <h1>把实验数据，<br>变成<em>看得懂的结论</em></h1>
       <p class="lede">导入 CSV，自动出图、拟合、标出可疑数据点，并用大白话告诉你这组数据说明了什么。无需登录，不上传服务器。</p>
@@ -498,8 +623,8 @@
         </button>
       </div>
       <div class="hero-meta">
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>3 步出结论</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>自动识别模型</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>4 步完成分析</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>线性 / 二次 / 指数拟合</span>
         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>可导出 PNG / 报告</span>
       </div>
     </div>
@@ -577,6 +702,19 @@
 </main>
 <!-- ============ APP ============ -->
 <main id="appView">
+  <div class="ds-bar" id="dsBar">
+    <span class="ds-label">数据集</span>
+    <div class="ds-tabs" id="dsTabs" role="tablist" aria-label="已载入的数据集"></div>
+    <button class="btn sm" onclick="goHome()" title="添加数据" aria-label="添加数据">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="btn-txt">添加数据</span>
+    </button>
+    <button class="btn sm" id="compareBtn" onclick="openCompare()" disabled title="对比已载入的数据集" aria-label="对比数据集">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+      <span class="btn-txt">对比</span>
+    </button>
+  </div>
+
   <div class="stepper" id="stepper">
     <div class="st active" id="step1"><span class="dot">1</span><span class="st-txt">导入数据</span></div>
     <div class="st-bar" id="bar1"></div>
@@ -751,6 +889,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
           复制解读
         </button>
+        <button class="btn" onclick="openShare()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></svg>
+          分享链接
+        </button>
         <button class="btn" onclick="openReport()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>
           报告预览
@@ -766,6 +908,11 @@
 
 <!-- hidden file input -->
 <input type="file" id="fileInput" accept=".csv,.txt" class="sr" onchange="onFilePicked(event)">
+
+<button class="resume-pill hidden" id="resumePill" onclick="activateDataset(store.active)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  <span class="rp-txt">返回当前分析</span>
+</button>
 
 <!-- ============ MODALS ============ -->
 <div class="overlay" id="tableOverlay" onclick="if(event.target===this)closeModal('tableOverlay')">
@@ -820,7 +967,68 @@
   </div>
 </div>
 
-<div class="toast-wrap" id="toastWrap"></div>
+<div class="overlay" id="compareOverlay" role="dialog" aria-modal="true" aria-label="数据集对比" onclick="if(event.target===this)closeModal('compareOverlay')">
+  <div class="modal" style="max-width:920px;">
+    <div class="modal-head">
+      <b>数据集对比</b>
+      <span style="font-size:11.5px;color:var(--muted);">同一模型下横向比较，最多 3 份</span>
+      <button class="icon-btn close" onclick="closeModal('compareOverlay')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="cmp-toolbar">
+        <div class="cmp-pick" id="cmpPick"></div>
+        <div class="cmp-model">
+          <label for="cmpModel">统一模型</label>
+          <select id="cmpModel" onchange="renderCompareBody()">
+            <option value="each">各自当前模型</option>
+            <option value="linear">线性</option>
+            <option value="quad">二次</option>
+            <option value="exp">指数</option>
+          </select>
+        </div>
+      </div>
+      <div class="cmp-grid" id="cmpGrid"></div>
+    </div>
+    <div class="modal-foot">
+      <span style="font-size:11.5px;color:var(--muted);margin-right:auto;align-self:center;">R² 只在同一模型下才具有可比性</span>
+      <button class="btn" onclick="closeModal('compareOverlay')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="shareOverlay" role="dialog" aria-modal="true" aria-label="分享分析链接" onclick="if(event.target===this)closeModal('shareOverlay')">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-head">
+      <b>分享分析链接</b>
+      <span style="font-size:11.5px;color:var(--muted);">链接内含数据，不上传服务器</span>
+      <button class="icon-btn close" onclick="closeModal('shareOverlay')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="share-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17.2v.1"/></svg>
+        <div><b>链接中会包含这份数据本身。</b>任何拿到链接的人都能查看数据和图表；数据只编码在 <code>#</code> 之后，不会上传到服务器。分享前请确认数据可以公开。</div>
+      </div>
+      <div class="field" style="margin:0;">
+        <label>分享链接</label>
+        <textarea class="share-url" id="shareUrl" readonly placeholder="正在生成…"></textarea>
+      </div>
+      <div class="share-meta">
+        <span id="shareMeta">当前数据最多支持分享 500 行</span>
+        <span id="shareSize"></span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('shareOverlay')">关闭</button>
+      <button class="btn primary" onclick="copyShareLink()">复制链接</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="false"></div>
 <script>
 /* ============================================================
    LabLens v1.0 · 数据与状态
@@ -872,10 +1080,14 @@ const SAMPLES = {
 };
 
 let DATA = null;
-const state = {
+const blankState = () => ({
   xKey: '', yKey: '', model: 'linear', chart: 'scatter',
   excluded: new Set(), xLabel: '', yLabel: '', stage: 1
-};
+});
+let state = blankState();
+const store = { datasets: [], active: -1 };
+let dsSeq = 0;
+const shortName = (n) => String(n || '未命名数据').replace(/\.(csv|txt)$/i, '');
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -899,13 +1111,24 @@ function toast(msg, kind) {
 /* ---------------- home ---------------- */
 function goHome() {
   document.body.classList.remove('app-mode');
+  $('crumb').innerHTML = '工作台 / <b>新建分析</b>';
+  updateResume();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function backToHome() { goHome(); }
 
+function updateResume() {
+  const btn = $('resumePill');
+  if (!btn) return;
+  const ds = store.active >= 0 ? store.datasets[store.active] : null;
+  btn.classList.toggle('hidden', !ds || document.body.classList.contains('app-mode'));
+  if (ds) btn.querySelector('.rp-txt').textContent = '返回当前分析 · ' + shortName(ds.name);
+}
+
 function pickSample(id) {
   const s = SAMPLES[id];
   loadDataset({
+    sampleId: id,
     name: s.name,
     source: s.source,
     columns: s.columns.map((c) => ({ ...c })),
@@ -914,43 +1137,116 @@ function pickSample(id) {
   });
 }
 
+function numericColsOf(ds) {
+  return ds.columns.filter((c) => c.type === 'number' ||
+    (!c.type && ds.rows.some((r) => typeof r[c.key] === 'number' && isFinite(r[c.key]))));
+}
+
+function makeView(ds, numericCols) {
+  const preset = ds.viewPreset || {};
+  let xKey = preset.xKey || ds.xKey || numericCols[0].key;
+  let yKey = preset.yKey || ds.yKey || (numericCols.find((c) => c.key !== xKey) || numericCols[1]).key;
+  if (xKey === yKey) yKey = (numericCols.find((c) => c.key !== xKey) || numericCols[1]).key;
+  const model = ['linear', 'quad', 'exp'].includes(preset.model) ? preset.model
+    : ['linear', 'quad', 'exp'].includes(ds.defaultModel) ? ds.defaultModel : 'linear';
+  return {
+    xKey, yKey, model,
+    chart: ['scatter', 'line', 'bar'].includes(preset.chart) ? preset.chart : 'scatter',
+    excluded: new Set((preset.excluded || []).filter((i) => Number.isInteger(i) && i >= 0 && i < ds.rows.length)),
+    xLabel: String(preset.xLabel || '').slice(0, 60),
+    yLabel: String(preset.yLabel || '').slice(0, 60),
+    stage: 3
+  };
+}
+
 function loadDataset(ds) {
   setImportStatus(null);
-  const numericCols = ds.columns.filter((c) => c.type === 'number' ||
-    (!c.type && ds.rows.some((r) => typeof r[c.key] === 'number' && isFinite(r[c.key]))));
+  const numericCols = numericColsOf(ds);
   if (numericCols.length < 2) {
     toast('数据中至少需要 2 个数值列，当前文件不满足要求', 'err');
     return;
   }
+  if (ds.sampleId) {
+    const idx = store.datasets.findIndex((d) => d.sampleId === ds.sampleId);
+    if (idx >= 0) {
+      activateDataset(idx);
+      toast('已切换到「' + ds.name + '」', 'ok');
+      return;
+    }
+  }
+  const item = Object.assign({}, ds, { id: 'ds' + (++dsSeq), view: makeView(ds, numericCols) });
+  store.datasets.push(item);
+  activateDataset(store.datasets.length - 1, true);
+}
+
+function activateDataset(index, isNew) {
+  if (index < 0 || index >= store.datasets.length) return;
+  store.active = index;
+  const ds = store.datasets[index];
   DATA = ds;
-  state.xKey = ds.xKey || numericCols[0].key;
-  state.yKey = ds.yKey && ds.yKey !== state.xKey ? ds.yKey : numericCols[1].key;
-  if (state.yKey === state.xKey) state.yKey = numericCols[1].key;
-  state.excluded = new Set();
-  state.model = ds.defaultModel || 'linear';
-  state.chart = 'scatter';
-  state.xLabel = '';
-  state.yLabel = '';
-  state.stage = 1;
-  $('xLabelIn').value = '';
-  $('yLabelIn').value = '';
+  state = ds.view;
+  document.body.classList.add('app-mode');
+  $('crumb').innerHTML = '工作台 / <b>' + esc(shortName(ds.name)) + '</b>';
+  $('xLabelIn').value = state.xLabel || '';
+  $('yLabelIn').value = state.yLabel || '';
   $('gridToggle').checked = true;
   $('fitShowToggle').checked = true;
-
-  document.body.classList.add('app-mode');
-  document.querySelectorAll('#chartTypeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.type === 'scatter'));
+  document.querySelectorAll('#chartTypeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.type === state.chart));
   document.querySelectorAll('#modelSeg button').forEach((b) => b.classList.toggle('on', b.dataset.model === state.model));
-
   fillColumnSelects();
   renderAll();
-  setStage(3);
+  renderDatasetTabs();
+  if (isNew) state.stage = Math.max(state.stage, 3);
+  setStage(state.stage || 3);
+  updateResume();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  toast('已载入「' + ds.name + '」', 'ok');
+  if (isNew) toast('已载入「' + ds.name + '」', 'ok');
+}
+
+function activateDatasetById(id) {
+  const i = store.datasets.findIndex((d) => d.id === id);
+  if (i >= 0) activateDataset(i);
+}
+
+function removeDataset(index) {
+  if (index < 0 || index >= store.datasets.length) return;
+  const name = store.datasets[index].name;
+  store.datasets.splice(index, 1);
+  if (!store.datasets.length) {
+    store.active = -1;
+    DATA = null;
+    state = blankState();
+    goHome();
+    renderDatasetTabs();
+    toast('已移除「' + name + '」', 'ok');
+    return;
+  }
+  let next = store.active;
+  if (index < store.active) next--;
+  else if (index === store.active) next = Math.min(index, store.datasets.length - 1);
+  activateDataset(next);
+  toast('已移除「' + name + '」', 'ok');
+}
+
+function renderDatasetTabs() {
+  const host = $('dsTabs');
+  if (!host) return;
+  host.innerHTML = store.datasets.map((d, i) => {
+    const on = i === store.active;
+    return '<div class="ds-tab' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" tabindex="' + (on ? '0' : '-1') + '" ' +
+      'onclick="activateDataset(' + i + ')" title="' + esc(d.name) + '" ' +
+      'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();activateDataset(' + i + ')}">' +
+      '<span class="t">' + esc(shortName(d.name)) + '</span>' +
+      '<button class="ds-x" aria-label="移除 ' + esc(shortName(d.name)) + '" onclick="event.stopPropagation();removeDataset(' + i + ')">×</button>' +
+      '</div>';
+  }).join('');
+  const cmp = $('compareBtn');
+  if (cmp) cmp.disabled = store.datasets.length < 2;
 }
 
 /* ---------------- columns ---------------- */
 function numericColumns() {
-  return DATA.columns.filter((c) => DATA.rows.some((r) => typeof r[c.key] === 'number' && isFinite(r[c.key])));
+  return DATA ? numericColsOf(DATA) : [];
 }
 
 function fillColumnSelects() {
@@ -979,6 +1275,10 @@ function fillColumnSelects() {
 function onColumnChange() {
   state.xKey = $('xSel').value;
   state.yKey = $('ySel').value;
+  if (state.excluded.size) {
+    state.excluded = new Set();
+    toast('切换坐标轴后已恢复全部数据点', 'ok');
+  }
   $('xSelModal').value = state.xKey;
   $('ySelModal').value = state.yKey;
   renderAll();
@@ -987,6 +1287,7 @@ function onColumnChange() {
 function syncColumnFromModal(which) {
   if (which === 'x') state.xKey = $('xSelModal').value;
   else state.yKey = $('ySelModal').value;
+  if (state.excluded.size) state.excluded = new Set();
   $('xSel').value = state.xKey;
   $('ySel').value = state.yKey;
   renderAll();
@@ -2047,16 +2348,307 @@ function copyReport() {
   setStage(4);
 }
 
+/* ============================================================
+   数据集对比
+   ============================================================ */
+let cmpChosen = new Set();
+const CMP_COLORS = ['#1d4ed8', '#0f766e', '#b45309'];
+
+function openCompare() {
+  if (store.datasets.length < 2) {
+    toast('至少需要 2 份数据才能对比', 'err');
+    return;
+  }
+  const valid = new Set(store.datasets.map((d) => d.id));
+  cmpChosen = new Set([...cmpChosen].filter((id) => valid.has(id)));
+  if (cmpChosen.size < 2) {
+    cmpChosen = new Set();
+    const cur = store.datasets[store.active];
+    if (cur) cmpChosen.add(cur.id);
+    for (const d of store.datasets) {
+      if (cmpChosen.size >= 2) break;
+      cmpChosen.add(d.id);
+    }
+  }
+  renderComparePicker();
+  renderCompareBody();
+  $('compareOverlay').classList.add('open');
+}
+
+function renderComparePicker() {
+  const host = $('cmpPick');
+  host.innerHTML = store.datasets.map((d) => {
+    const on = cmpChosen.has(d.id);
+    return '<label class="cmp-chk' + (on ? ' on' : '') + '"><input type="checkbox" value="' + d.id + '"' +
+      (on ? ' checked' : '') + '><span>' + esc(shortName(d.name)) + '</span></label>';
+  }).join('');
+  host.querySelectorAll('input').forEach((inp) => {
+    inp.onchange = () => toggleCompare(inp.value, inp);
+  });
+}
+
+function toggleCompare(id, el) {
+  if (cmpChosen.has(id)) {
+    cmpChosen.delete(id);
+  } else {
+    if (cmpChosen.size >= 3) {
+      el.checked = false;
+      toast('最多同时对比 3 份数据', 'err');
+      return;
+    }
+    cmpChosen.add(id);
+  }
+  renderComparePicker();
+  renderCompareBody();
+}
+
+function analyzeDatasetForCompare(ds, modelOverride) {
+  const prevData = DATA, prevState = state, prevFit = FIT;
+  const tempView = Object.assign({}, ds.view, { model: modelOverride || ds.view.model });
+  DATA = ds;
+  state = tempView;
+  FIT = null;
+  try {
+    return { fit: computeFit(), model: tempView.model };
+  } finally {
+    DATA = prevData;
+    state = prevState;
+    FIT = prevFit;
+  }
+}
+
+function renderCompareBody() {
+  const grid = $('cmpGrid');
+  const items = store.datasets.filter((d) => cmpChosen.has(d.id));
+  if (items.length < 2) {
+    grid.innerHTML = '<div class="cmp-empty">请至少勾选 2 份数据</div>';
+    return;
+  }
+  const override = $('cmpModel').value;
+  const results = items.map((ds) => {
+    const r = analyzeDatasetForCompare(ds, override === 'each' ? null : override);
+    return { ds, fit: r.fit, model: r.model };
+  });
+  let bestId = null, bestR2 = -Infinity;
+  results.forEach(({ ds, fit }) => {
+    if (fit && fit.ok && isFinite(fit.r2) && fit.r2 > bestR2) { bestR2 = fit.r2; bestId = ds.id; }
+  });
+
+  grid.innerHTML = results.map(({ ds, fit, model }) => {
+    const ok = fit && fit.ok;
+    return '<div class="cmp-card' + (ds.id === bestId ? ' best' : '') + '">' +
+      (ds.id === bestId ? '<span class="cmp-badge">R² 最高</span>' : '') +
+      '<h5 title="' + esc(ds.name) + '">' + esc(shortName(ds.name)) + '</h5>' +
+      '<div class="cmp-sub">' + esc(ds.source || '本地数据') + ' · ' + ds.rows.length + ' 行</div>' +
+      '<div class="cmp-mini" id="cmp-mini-' + ds.id + '"></div>' +
+      (ok
+        ? '<div class="cmp-r2">' + fit.r2.toFixed(4) + '</div>' +
+          '<div class="cmp-meta">R² · ' + MODEL_LABEL[model] + '模型</div>' +
+          '<div class="cmp-eq">' + esc(fit.eq) + '</div>' +
+          '<div class="cmp-meta">RMSE ' + fmt(fit.rmse, 4) + ' · n ' + fit.n + '/' + fit.pts.length +
+          '<br>疑似异常 ' + fit.outliers.length + ' · 已排除 ' + ds.view.excluded.size + '</div>'
+        : '<div class="cmp-r2" style="font-size:16px;color:#b42318;">模型不可用</div>' +
+          '<div class="cmp-meta">' + esc(fit ? fit.reason : '尚未计算') + '</div>') +
+      '<button class="btn sm" data-switch="' + ds.id + '" style="width:100%;justify-content:center;margin-top:10px;">切换到这份数据</button>' +
+      '</div>';
+  }).join('');
+
+  results.forEach(({ ds }, i) => {
+    const pts = ds.rows.map((r) => [r[ds.view.xKey], r[ds.view.yKey]])
+      .filter((p) => typeof p[0] === 'number' && typeof p[1] === 'number' && isFinite(p[0]) && isFinite(p[1]))
+      .sort((a, b) => a[0] - b[0]);
+    if (!pts.length) {
+      const host = $('cmp-mini-' + ds.id);
+      if (host) host.innerHTML = '<div style="font-size:11px;color:#98a1ad;padding-top:18px;text-align:center;">当前两列无有效点</div>';
+      return;
+    }
+    const step = Math.max(1, Math.ceil(pts.length / 260));
+    miniChart('cmp-mini-' + ds.id, pts.filter((p, j) => j % step === 0 || j === pts.length - 1), CMP_COLORS[i % CMP_COLORS.length]);
+  });
+
+  grid.querySelectorAll('[data-switch]').forEach((btn) => {
+    btn.onclick = () => {
+      closeModal('compareOverlay');
+      activateDatasetById(btn.getAttribute('data-switch'));
+    };
+  });
+}
+
+/* ============================================================
+   分享链接：数据编码在 # 后，不上传服务器
+   ============================================================ */
+function b64urlEncode(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlDecode(str) {
+  const s = str.replace(/-/g, '+').replace(/_/g, '/');
+  const full = s + '='.repeat((4 - s.length % 4) % 4);
+  const bin = atob(full);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function packShare(obj) {
+  const json = JSON.stringify(obj);
+  if (typeof CompressionStream === 'function') {
+    const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
+    const buf = await new Response(stream).arrayBuffer();
+    return 'gz.' + b64urlEncode(new Uint8Array(buf));
+  }
+  return 'js.' + b64urlEncode(new TextEncoder().encode(json));
+}
+
+async function unpackShare(code) {
+  if (!/^(gz|js)\.[A-Za-z0-9_-]+$/.test(code)) throw new Error('链接编码不完整');
+  const kind = code.slice(0, 2);
+  const bytes = b64urlDecode(code.slice(3));
+  if (kind === 'gz') {
+    if (typeof DecompressionStream !== 'function') throw new Error('当前浏览器不支持解压该链接');
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const buf = await new Response(stream).arrayBuffer();
+    return JSON.parse(new TextDecoder().decode(buf));
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function buildSharePayload() {
+  const cols = DATA.columns;
+  const numeric = numericColsOf(DATA);
+  const idx = (key) => cols.findIndex((c) => c.key === key);
+  return {
+    v: 1,
+    name: DATA.name,
+    cols: cols.map((c) => [c.name, c.unit || '', numeric.some((n) => n.key === c.key) ? 1 : 0]),
+    rows: DATA.rows.slice(0, 500).map((r) => cols.map((c) => {
+      const v = r[c.key];
+      if (typeof v === 'number' && isFinite(v)) return v;
+      return v == null ? '' : String(v).slice(0, 120);
+    })),
+    view: {
+      x: idx(state.xKey), y: idx(state.yKey), model: state.model, chart: state.chart,
+      xLabel: state.xLabel, yLabel: state.yLabel,
+      excluded: [...state.excluded].filter((i) => i < 500)
+    }
+  };
+}
+
+async function openShare() {
+  if (!DATA) { toast('请先载入数据', 'err'); return; }
+  if (DATA.rows.length > 500) {
+    toast('分享链接最多支持 500 行，请先精简数据', 'err');
+    return;
+  }
+  const box = $('shareUrl');
+  const meta = $('shareMeta');
+  const size = $('shareSize');
+  box.value = '正在生成…';
+  meta.textContent = '数据只编码在链接中，不会上传服务器';
+  size.textContent = '';
+  $('shareOverlay').classList.add('open');
+  try {
+    const code = await packShare(buildSharePayload());
+    const base = (location.origin && location.origin !== 'null')
+      ? location.origin + location.pathname
+      : location.href.split('#')[0];
+    const url = base + '#s=' + code;
+    box.value = url;
+    meta.textContent = '数据只编码在链接中，不会上传服务器';
+    size.textContent = url.length.toLocaleString() + ' 字符' + (url.length > 100000 ? ' · 链接较长，部分聊天工具可能截断' : '');
+  } catch (e) {
+    box.value = '';
+    meta.textContent = '生成失败：' + e.message;
+  }
+}
+
+function copyShareLink() {
+  const url = $('shareUrl').value.trim();
+  if (!/^https?:\/\//.test(url)) { toast('链接尚未生成，请稍候', 'err'); return; }
+  writeClipboard(url);
+}
+
+function datasetFromShare(p) {
+  if (!p || p.v !== 1 || !Array.isArray(p.cols) || !Array.isArray(p.rows)) throw new Error('链接格式不正确');
+  if (p.cols.length < 2 || p.cols.length > MAX_COLS) throw new Error('列数超出支持范围');
+  if (p.rows.length < 1 || p.rows.length > MAX_ROWS) throw new Error('行数超出支持范围');
+  const flags = p.cols.map((c) => (Array.isArray(c) && c.length > 2) ? !!c[2] : null);
+  const columns = p.cols.map((c, i) => ({
+    key: 'c' + i,
+    name: String(Array.isArray(c) ? c[0] : '列' + (i + 1)).slice(0, 60) || ('列' + (i + 1)),
+    unit: String(Array.isArray(c) ? (c[1] || '') : '').slice(0, 20)
+  }));
+  const rows = p.rows.map((row) => {
+    if (!Array.isArray(row) || row.length !== columns.length) throw new Error('数据行列不一致');
+    const o = {};
+    columns.forEach((c, j) => {
+      const v = row[j];
+      if (v === null || v === undefined || v === '') {
+        o[c.key] = flags[j] === false ? '' : null;
+        return;
+      }
+      if (flags[j] === false) { o[c.key] = String(v).slice(0, 120); return; }
+      const n = typeof v === 'number' ? v : Number(v);
+      if (isFinite(n)) o[c.key] = n;
+      else o[c.key] = flags[j] === true ? null : String(v).slice(0, 120);
+    });
+    return o;
+  });
+  columns.forEach((c, i) => {
+    c.type = flags[i] === true ? 'number' : flags[i] === false ? 'text'
+      : (rows.some((r) => typeof r[c.key] === 'number' && isFinite(r[c.key])) ? 'number' : 'text');
+  });
+  const v = p.view || {};
+  return {
+    name: String(p.name || '分享数据').slice(0, 80),
+    source: '分享链接 · 已在本机还原',
+    columns, rows,
+    viewPreset: {
+      xKey: columns[v.x] ? columns[v.x].key : undefined,
+      yKey: columns[v.y] ? columns[v.y].key : undefined,
+      model: ['linear', 'quad', 'exp'].includes(v.model) ? v.model : 'linear',
+      chart: ['scatter', 'line', 'bar'].includes(v.chart) ? v.chart : 'scatter',
+      xLabel: String(v.xLabel || '').slice(0, 60),
+      yLabel: String(v.yLabel || '').slice(0, 60),
+      excluded: Array.isArray(v.excluded)
+        ? v.excluded.filter((i) => Number.isInteger(i) && i >= 0 && i < rows.length) : []
+    }
+  };
+}
+
+async function initShareFromHash() {
+  const hash = location.hash.slice(1);
+  if (!hash || hash.indexOf('s=') < 0) return;
+  const code = new URLSearchParams(hash).get('s');
+  if (!code) return;
+  if (code.length > 2000000) { toast('分享链接过长，无法打开', 'err'); return; }
+  try {
+    loadDataset(datasetFromShare(await unpackShare(code)));
+  } catch (e) {
+    toast('分享链接无法解析：' + e.message, 'err');
+  }
+}
+
 /* keyboard */
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeModal('tableOverlay');
     closeModal('reportOverlay');
+    closeModal('compareOverlay');
+    closeModal('shareOverlay');
   }
 });
 
 /* init */
 setStage(1);
+renderDatasetTabs();
+updateResume();
+initShareFromHash();
 </script>
 </body>
 </html>
