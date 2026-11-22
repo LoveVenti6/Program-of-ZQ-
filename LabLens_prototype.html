@@ -235,7 +235,7 @@
   .chart-toolbar .spacer{flex:1;}
   .chart-toolbar .seg{width:auto;flex:0 0 auto;}
   .chart-toolbar .seg button{padding:0 12px;flex:0 0 auto;}
-  .chart-body{padding:10px 14px 4px;background:
+  .chart-body{position:relative;padding:10px 14px 4px;background:
     linear-gradient(180deg,#fcfdff,#fff);}
   .chart-body svg{display:block;width:100%;height:auto;}
   .chart-legend{display:flex;gap:16px;flex-wrap:wrap;padding:6px 18px 14px;font-size:11.8px;color:var(--muted);}
@@ -243,6 +243,40 @@
   .lg-dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
   .lg-line{width:16px;height:2.5px;border-radius:2px;display:inline-block;}
   .lg-dash{width:16px;height:0;border-top:2px dashed #dc2626;display:inline-block;}
+
+  /* chart tooltip */
+  .chart-body svg circle.pt,.chart-body svg rect.pt{cursor:pointer;}
+  .chart-body svg circle.pt:hover{filter:brightness(1.08);}
+  .chart-tip{
+    position:absolute;pointer-events:none;z-index:30;min-width:152px;
+    background:rgba(22,27,34,.94);color:#fff;border-radius:9px;padding:8px 11px;
+    font-size:11.8px;line-height:1.6;box-shadow:0 8px 22px rgba(0,0,0,.22);
+    transform:translate(-50%,-116%);opacity:0;transition:opacity .12s;white-space:nowrap;
+  }
+  .chart-tip.show{opacity:1;}
+  .chart-tip .grp{font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:6px;}
+  .chart-tip .grp .pill{font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:4px;}
+  .chart-tip .grp .pill.out{background:#dc2626;color:#fff;}
+  .chart-tip .grp .pill.ex{background:#6b7280;color:#fff;}
+  .chart-tip .row{display:flex;justify-content:space-between;gap:14px;}
+  .chart-tip .row span:first-child{color:#9fb0c8;}
+  .chart-tip .row b{font-variant-numeric:tabular-nums;font-weight:600;}
+  .chart-tip .row b.pos{color:#fca5a5;}
+  .chart-tip .act{margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.15);color:#ffe08a;font-size:11px;}
+
+  /* table row states */
+  table.data tr.tr-out td{background:#fff5f5;}
+  table.data tr.tr-ex td{background:#f7f8fa;color:#9aa4b1;}
+  table.data tr.tr-ex td.num{color:#9aa4b1;}
+  .rowact{font-size:11px;font-weight:600;color:#1d4ed8;cursor:pointer;background:transparent;border:0;padding:0;}
+  .rowact:hover{text-decoration:underline;}
+  .rowact.res{color:#0f766e;}
+  .rowact.ex{color:#dc2626;}
+  table.data th.st-col,table.data td.st-col{width:56px;text-align:center;}
+
+  /* number flash */
+  .stat .v.flash{animation:flashnum .55s ease-out;}
+  @keyframes flashnum{0%{color:#f59e0b;transform:scale(1.12);}100%{transform:none;}}
 
   .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
   .stat{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:11px 13px;}
@@ -1197,6 +1231,8 @@ function renderStats() {
     $('statOutFoot').textContent = '残差 > 2σ';
     $('statR2Card').className = 'stat';
     $('statOutCard').className = 'stat';
+    flashIfChanged('statR2', 'invalid');
+    flashIfChanged('statOut', 'invalid');
     return;
   }
   const lv = r2Level(r.r2);
@@ -1209,6 +1245,9 @@ function renderStats() {
   $('statOut').textContent = r.outliers.length;
   $('statOutFoot').textContent = '阈值 2σ = ' + fmt(2 * r.sigma, 4);
   $('statOutCard').className = 'stat ' + (r.outliers.length ? 'bad' : '');
+  flashIfChanged('statR2', r.r2.toFixed(4));
+  flashIfChanged('statOut', r.outliers.length);
+  flashIfChanged('statRmse', fmt(r.rmse, 4));
 }
 
 function renderFitPanel() {
@@ -1294,20 +1333,28 @@ function setAxisFromHeader(key) {
 
 function tableHTML(limit) {
   const cols = DATA.columns;
-  let h = '<thead><tr><th style="width:44px;">#</th>';
+  let h = '<thead><tr><th style="width:40px;">#</th>';
   cols.forEach((c) => {
     const isX = c.key === state.xKey, isY = c.key === state.yKey;
     h += '<th class="' + (isX ? 'sel-x' : isY ? 'sel-y' : '') + '" style="cursor:pointer;" onclick="setAxisFromHeader(\'' + c.key + '\')" title="点击设为坐标轴">' +
       esc(c.name) + (c.unit ? '<span class="type-pill">' + esc(c.unit) + '</span>' : '') +
       (isX ? '<span class="col-badge x">X</span>' : isY ? '<span class="col-badge y">Y</span>' : '') + '</th>';
   });
-  h += '</tr></thead><tbody>';
+  h += '<th class="st-col">状态</th></tr></thead><tbody>';
   DATA.rows.slice(0, limit).forEach((r, i) => {
-    h += '<tr><td style="color:#9aa4b1;">' + (i + 1) + '</td>';
+    const ex = state.excluded.has(i);
+    const out = FIT && FIT.ok && FIT.outliers.includes(i);
+    const rowCls = ex ? 'tr-ex' : out ? 'tr-out' : '';
+    h += '<tr class="' + rowCls + '"><td style="color:#9aa4b1;">' + (i + 1) + '</td>';
     cols.forEach((c) => {
       const v = r[c.key];
       h += '<td class="' + (typeof v === 'number' ? 'num' : '') + '">' + (typeof v === 'number' ? fmt(v, 6) : esc(v == null ? '' : v)) + '</td>';
     });
+    let act;
+    if (ex) act = '<button class="rowact res" onclick="toggleExcludePoint(' + i + ')">恢复</button>';
+    else if (out) act = '<button class="rowact ex" onclick="toggleExcludePoint(' + i + ')">排除</button>';
+    else act = '<button class="rowact" onclick="toggleExcludePoint(' + i + ')">排除</button>';
+    h += '<td class="st-col">' + act + '</td>';
     h += '</tr>';
   });
   return h + '</tbody>';
@@ -1357,6 +1404,8 @@ function tickLabel(v, step) {
 
 function renderChart() {
   const host = $('chartHost');
+  const tipEl = $('chartTip');
+  if (tipEl) tipEl.classList.remove('show');
   const pts = getPoints();
   const xc = colOf(state.xKey), yc = colOf(state.yKey);
   const xName = state.xLabel || xc.name + (xc.unit ? ' / ' + xc.unit : '');
@@ -1425,7 +1474,7 @@ function renderChart() {
       const x = sx(p.x), y = sy(p.y);
       const ex = state.excluded.has(p.i), out = FIT && FIT.ok && FIT.outliers.includes(p.i);
       const top = Math.min(y, y0), hgt = Math.max(1, Math.abs(y0 - y));
-      g += '<rect x="' + (x - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' + hgt + '" rx="2.5" fill="' + (ex ? '#e8ecf2' : out ? '#f4b4b0' : '#7ea0ee') + '" stroke="' + (ex ? '#b6bec8' : out ? '#dc2626' : '#3f6bdd') + '" stroke-width="1" stroke-dasharray="' + (ex ? '3 2' : '0') + '">' +
+      g += '<rect class="pt" data-i="' + p.i + '" x="' + (x - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' + hgt + '" rx="2.5" fill="' + (ex ? '#e8ecf2' : out ? '#f4b4b0' : '#7ea0ee') + '" stroke="' + (ex ? '#b6bec8' : out ? '#dc2626' : '#3f6bdd') + '" stroke-width="1" stroke-dasharray="' + (ex ? '3 2' : '0') + '">' +
         '<title>第 ' + (p.i + 1) + ' 组 · ' + esc(xc.name) + ' ' + fmt(p.x, 4) + ' · ' + esc(yc.name) + ' ' + fmt(p.y, 4) + '</title></rect>';
     });
   }
@@ -1460,18 +1509,21 @@ function renderChart() {
       const out = FIT && FIT.ok && FIT.outliers.includes(p.i);
       const tip = '<title>第 ' + (p.i + 1) + ' 组 · ' + esc(xc.name) + ' ' + fmt(p.x, 4) + ' · ' + esc(yc.name) + ' ' + fmt(p.y, 4) + (ex ? ' · 已排除' : '') + '</title>';
       if (ex) {
-        g += '<circle cx="' + cx + '" cy="' + cy + '" r="4.6" fill="#fff" stroke="#9aa4b1" stroke-width="1.6" stroke-dasharray="2.5 2">' + tip + '</circle>';
+        g += '<circle class="pt" data-i="' + p.i + '" cx="' + cx + '" cy="' + cy + '" r="4.6" fill="#fff" stroke="#9aa4b1" stroke-width="1.6" stroke-dasharray="2.5 2">' + tip + '</circle>';
       } else if (out) {
         g += '<circle cx="' + cx + '" cy="' + cy + '" r="9" fill="rgba(220,38,38,.12)"/>';
-        g += '<circle cx="' + cx + '" cy="' + cy + '" r="4.8" fill="#dc2626" stroke="#fff" stroke-width="1.4">' + tip + '</circle>';
+        g += '<circle class="pt" data-i="' + p.i + '" cx="' + cx + '" cy="' + cy + '" r="4.8" fill="#dc2626" stroke="#fff" stroke-width="1.4">' + tip + '</circle>';
       } else {
-        g += '<circle cx="' + cx + '" cy="' + cy + '" r="4.2" fill="#1d4ed8" stroke="#fff" stroke-width="1.2" opacity=".92">' + tip + '</circle>';
+        g += '<circle class="pt" data-i="' + p.i + '" cx="' + cx + '" cy="' + cy + '" r="4.2" fill="#1d4ed8" stroke="#fff" stroke-width="1.2" opacity=".92">' + tip + '</circle>';
       }
     });
   }
 
   host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(yc.name) + ' 随 ' + esc(xc.name) + ' 的' + typeLabel + '">' +
     '<rect width="' + W + '" height="' + H + '" fill="#fff"/>' + g + '</svg>';
+
+  ensureChartTip();
+  bindChartInteractions(pts, xc, yc);
 
   /* legend */
   let lg = '';
@@ -1480,6 +1532,81 @@ function renderChart() {
   if (state.excluded.size) lg += '<span><i class="lg-dot" style="background:#fff;border:1.5px dashed #9aa4b1;box-sizing:border-box;"></i>已排除（' + state.excluded.size + '）</span>';
   if (showFit && state.chart !== 'bar' && FIT && FIT.ok) lg += '<span><i class="lg-line" style="background:#0f766e;"></i>拟合曲线</span>';
   $('chartLegend').innerHTML = lg;
+}
+
+/* ---------------- chart interactions ---------------- */
+function ensureChartTip() {
+  if ($('chartTip')) return;
+  const t = document.createElement('div');
+  t.id = 'chartTip';
+  t.className = 'chart-tip';
+  $('chartHost').appendChild(t);
+}
+
+function bindChartInteractions(pts, xc, yc) {
+  const host = $('chartHost');
+  const tip = $('chartTip');
+  if (!tip) return;
+  const map = {};
+  pts.forEach((p) => { map[p.i] = p; });
+  host.querySelectorAll('circle.pt,rect.pt').forEach((el) => {
+    const i = Number(el.getAttribute('data-i'));
+    const p = map[i];
+    if (!p) return;
+    const show = () => {
+      const ex = state.excluded.has(i);
+      const out = FIT && FIT.ok && FIT.outliers.includes(i);
+      let pred = null, res = null;
+      if (FIT && FIT.ok) {
+        pred = FIT.predict(p.x);
+        const q = FIT.residuals.find((v) => v.i === i);
+        res = q ? q.r : null;
+      }
+      let pill = '';
+      if (out) pill = '<span class="pill out">疑似异常</span>';
+      else if (ex) pill = '<span class="pill ex">已排除</span>';
+      let rows = '<div class="row"><span>' + esc(xc.name) + '</span><b>' + fmt(p.x, 4) + '</b></div>' +
+        '<div class="row"><span>' + esc(yc.name) + '</span><b>' + fmt(p.y, 4) + '</b></div>';
+      if (pred != null) {
+        rows += '<div class="row"><span>拟合值</span><b>' + fmt(pred, 4) + '</b></div>';
+        if (res != null) rows += '<div class="row"><span>残差</span><b class="' + (FIT && Math.abs(res) > 2 * (FIT.sigma || 0) ? 'pos' : '') + '">' + (res >= 0 ? '+' : '') + fmt(res, 4) + '</b></div>';
+      }
+      tip.innerHTML = '<div class="grp">第 ' + (i + 1) + ' 组' + pill + '</div>' + rows +
+        '<div class="act">点击可' + (ex ? '恢复' : '排除') + '该点</div>';
+      const rect = host.getBoundingClientRect();
+      const bb = el.getBoundingClientRect();
+      const left = bb.left + bb.width / 2 - rect.left;
+      const top = bb.top + bb.height / 2 - rect.top;
+      tip.style.left = Math.min(Math.max(left, 84), rect.width - 84) + 'px';
+      tip.style.top = Math.max(top, 64) + 'px';
+      tip.classList.add('show');
+    };
+    const hide = () => tip.classList.remove('show');
+    el.addEventListener('mouseenter', show);
+    el.addEventListener('mousemove', show);
+    el.addEventListener('mouseleave', hide);
+    el.addEventListener('click', () => toggleExcludePoint(i));
+  });
+}
+
+function toggleExcludePoint(i) {
+  if (state.excluded.has(i)) state.excluded.delete(i);
+  else state.excluded.add(i);
+  renderAll();
+  setStage(3);
+}
+
+/* stat flash on change */
+const _lastStat = {};
+function flashIfChanged(id, val) {
+  const el = $(id);
+  if (!el) return;
+  if (_lastStat[id] !== undefined && _lastStat[id] !== val) {
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+  _lastStat[id] = val;
 }
 
 /* ============================================================
