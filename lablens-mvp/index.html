@@ -611,7 +611,7 @@ html{scroll-padding-top:120px;}
         实验数据 · 自动解读
       </span>
       <h1>把实验数据，<br>变成<em>看得懂的结论</em></h1>
-      <p class="lede">导入 CSV，自动出图、拟合、标出可疑数据点，并用大白话告诉你这组数据说明了什么。无需登录，不上传服务器。</p>
+      <p class="lede">导入或粘贴 CSV，自动出图、拟合、标出可疑数据点，并用大白话告诉你这组数据说明了什么。无需登录，不上传服务器。</p>
       <div class="hero-actions">
         <button class="btn primary" onclick="pickSample('absorb')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M4 19h16"/></svg>
@@ -620,6 +620,10 @@ html{scroll-padding-top:120px;}
         <button class="btn" onclick="document.getElementById('fileInput').click()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2.5"/><path d="M8 9l4-5 4 5M12 4v12"/></svg>
           上传我的 CSV
+        </button>
+        <button class="btn" onclick="openPaste()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2"/><path d="M8 11h8M8 15h5"/></svg>
+          粘贴数据
         </button>
       </div>
       <div class="hero-meta">
@@ -634,8 +638,8 @@ html{scroll-padding-top:120px;}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2.5"/><path d="M8 9l4-5 4 5M12 4v12"/></svg>
       </div>
       <b>拖拽 CSV 到此处，或点击选择</b>
-      <small>自动识别表头与数值列 · 支持 UTF-8 / GBK 编码</small>
-      <div class="formats"><span class="fmt">.CSV</span><span class="fmt">.TXT</span><span class="fmt">≤ 5,000 行</span><span class="fmt">≤ 20 列</span></div>
+      <small>自动识别表头与数值列 · 支持 UTF-8 / GBK 编码 · 也可直接粘贴</small>
+      <div class="formats"><span class="fmt">.CSV</span><span class="fmt">.TXT</span><span class="fmt">≤ 100,000 行</span><span class="fmt">≤ 20 列</span></div>
       <div class="hint">文件仅在本机浏览器中解析，不会上传</div>
     </div>
     <div class="import-status" id="importStatus" role="status" aria-live="polite"></div>
@@ -1028,6 +1032,30 @@ html{scroll-padding-top:120px;}
   </div>
 </div>
 
+<div class="overlay" id="pasteOverlay" role="dialog" aria-modal="true" aria-label="粘贴数据" onclick="if(event.target===this)closeModal('pasteOverlay')">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-head">
+      <b>粘贴数据</b>
+      <span style="font-size:11.5px;color:var(--muted);">从 Excel、记事本或网页复制，本机解析</span>
+      <button class="icon-btn close" onclick="closeModal('pasteOverlay')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field" style="margin:0;">
+        <label for="pasteInput">粘贴表格内容，支持逗号、制表符或分号分隔</label>
+        <textarea id="pasteInput" class="share-url" style="min-height:210px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12.3px;line-height:1.55;white-space:pre;overflow:auto;" placeholder="浓度,吸光度&#10;0.2,0.042&#10;0.4,0.083&#10;0.6,0.124" onkeydown="if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();submitPaste();}"></textarea>
+      </div>
+      <p style="font-size:11.5px;color:var(--muted);margin:10px 0 0;">首行可以是列名，也可以直接是数字：没有表头时会自动生成「列 1、列 2」。上限 100,000 行 × 20 列。</p>
+      <div class="import-status" id="pasteStatus" role="status" aria-live="polite"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('pasteOverlay')">取消</button>
+      <button class="btn primary" onclick="submitPaste()">解析并打开</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="false"></div>
 <script>
 /* ============================================================
@@ -1092,6 +1120,17 @@ const shortName = (n) => String(n || '未命名数据').replace(/\.(csv|txt)$/i,
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function minOf(arr, f) {
+  let m = Infinity;
+  for (let i = 0; i < arr.length; i++) { const v = f ? f(arr[i]) : arr[i]; if (v < m) m = v; }
+  return m;
+}
+function maxOf(arr, f) {
+  let m = -Infinity;
+  for (let i = 0; i < arr.length; i++) { const v = f ? f(arr[i]) : arr[i]; if (v > m) m = v; }
+  return m;
+}
 
 function fmt(n, d = 4) {
   if (!isFinite(n)) return '—';
@@ -1339,9 +1378,10 @@ function setStage(n) {
 }
 
 /* ---------------- CSV ---------------- */
-const MAX_ROWS = 5000;
+const MAX_ROWS = 100000;
 const MAX_COLS = 20;
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 32 * 1024 * 1024;
+const MAX_CHART_POINTS = 4000;
 let importSeq = 0;
 
 function setImportStatus(kind, title, sub) {
@@ -1475,7 +1515,7 @@ function pickDefaultPair(columns, rows) {
   return best;
 }
 
-function parseTable(text, name) {
+function parseTable(text, name, allowHeaderless) {
   const lines = splitCSVRecords(text);
   if (!lines.length) throw new Error('文件内容为空');
   const start = findTableStart(lines);
@@ -1483,15 +1523,25 @@ function parseTable(text, name) {
   if (start.header.length > MAX_COLS) {
     throw new Error('文件有 ' + start.header.length + ' 列，超过 ' + MAX_COLS + ' 列上限，请先删除无关列');
   }
-  const body = lines.slice(start.index + 1);
+  /* 粘贴 Excel 数据时常常没有表头：首行大多是数字就自动生成列名，并把首行当作数据 */
+  let headerCells = start.header;
+  let bodyStart = start.index + 1;
+  if (allowHeaderless) {
+    const numericHead = start.header.filter((c) => toNumber(c) !== null).length;
+    if (numericHead >= Math.max(2, Math.ceil(start.header.length * 0.5))) {
+      headerCells = start.header.map((_, i) => '列 ' + (i + 1));
+      bodyStart = start.index;
+    }
+  }
+  const body = lines.slice(bodyStart);
   if (!body.length) throw new Error('只有表头，没有数据行');
   if (body.length > MAX_ROWS) {
-    throw new Error('文件有 ' + body.length + ' 行数据，超过 ' + MAX_ROWS + ' 行上限，请先精简后重试');
+    throw new Error('文件有 ' + body.length + ' 行数据，超过 ' + MAX_ROWS.toLocaleString('en-US') + ' 行上限，请先精简后重试');
   }
 
   const d = start.delim;
-  const keys = start.header.map((h, i) => 'c' + i);
-  const columns = start.header.map((h, i) => {
+  const keys = headerCells.map((h, i) => 'c' + i);
+  const columns = headerCells.map((h, i) => {
     const s = splitHeader(h, i);
     return { key: keys[i], name: s.name, unit: s.unit, type: 'text' };
   });
@@ -1544,8 +1594,8 @@ function handleFile(file) {
     return;
   }
   if (file.size > MAX_BYTES) {
-    setImportStatus('err', '文件过大', '当前上限 8 MB，建议先精简到 5,000 行以内。');
-    toast('文件超过 8 MB，建议先精简到 5,000 行以内', 'err');
+    setImportStatus('err', '文件过大', '当前上限 32 MB（约 100,000 行），请先拆分或精简后再试。');
+    toast('文件超过 32 MB，请先拆分或精简后再试', 'err');
     return;
   }
   setImportStatus('loading', '正在解析「' + name + '」…', '文件只在本机浏览器读取，不会上传');
@@ -1569,6 +1619,52 @@ function handleFile(file) {
     toast('读取文件失败，请重试', 'err');
   };
   reader.readAsArrayBuffer(file);
+}
+
+/* paste import */
+function openPaste() {
+  const ta = $('pasteInput');
+  if (ta) ta.value = '';
+  setPasteStatus(null);
+  $('pasteOverlay').classList.add('open');
+  setTimeout(() => { if (ta) ta.focus(); }, 30);
+}
+
+function setPasteStatus(kind, title, sub) {
+  const box = $('pasteStatus');
+  if (!box) return;
+  if (!kind) { box.className = 'import-status'; box.innerHTML = ''; return; }
+  box.className = 'import-status show ' + kind;
+  box.innerHTML = '<span class="ico">' + (kind === 'err'
+    ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.1"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>') +
+    '</span><div><b>' + esc(title) + '</b>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div>';
+}
+
+function submitPaste() {
+  const ta = $('pasteInput');
+  const text = ta ? ta.value : '';
+  if (!text.trim()) {
+    setPasteStatus('err', '还没有内容', '请先粘贴表格文本，至少包含两列数值。');
+    toast('请先粘贴数据', 'err');
+    return;
+  }
+  if (text.length > MAX_BYTES) {
+    setPasteStatus('err', '内容过大', '粘贴内容超过 32 MB，请先精简。');
+    toast('粘贴内容超过 32 MB，请先精简', 'err');
+    return;
+  }
+  try {
+    importSeq++;
+    const ds = parseTable(text, '粘贴数据', true);
+    ds.source = '粘贴文本 · ' + ds.rows.length + ' 行';
+    closeModal('pasteOverlay');
+    loadDataset(ds);
+    setImportStatus('ok', '已从粘贴内容载入', ds.rows.length + ' 行 × ' + ds.columns.length + ' 列');
+  } catch (err) {
+    setPasteStatus('err', '解析失败：' + err.message, '请确认至少两列数值；从 Excel 复制的内容可以直接粘贴。');
+    toast('解析失败：' + err.message, 'err');
+  }
 }
 
 /* drag & drop */
@@ -1665,7 +1761,7 @@ function fitOnce(model) {
   const n = used.length;
   const xs = used.map((p) => p.x);
   const mx = xs.reduce((a, b) => a + b, 0) / n;
-  const maxDev = Math.max(...xs.map((x) => Math.abs(x - mx)));
+  const maxDev = maxOf(xs, (x) => Math.abs(x - mx));
   const scale = maxDev > 0 ? maxDev : 1;
   const z = (x) => (x - mx) / scale;
   const meanY = used.reduce((s, p) => s + p.y, 0) / n;
@@ -1951,11 +2047,25 @@ function tickLabel(v, step) {
   return Number(v.toFixed(d)).toString();
 }
 
+/* 点太多时只抽稀绘图，拟合与统计仍使用全部数据 */
+function decimatePoints(pts) {
+  if (pts.length <= MAX_CHART_POINTS) return pts;
+  const stride = Math.ceil(pts.length / MAX_CHART_POINTS);
+  const keep = new Set();
+  for (let k = 0; k < pts.length; k += stride) keep.add(k);
+  pts.forEach((p, k) => {
+    if (state.excluded.has(p.i)) keep.add(k);
+    if (FIT && FIT.ok && FIT.outliers.includes(p.i)) keep.add(k);
+  });
+  return [...keep].sort((a, b) => a - b).map((k) => pts[k]);
+}
+
 function renderChart() {
   const host = $('chartHost');
   const tipEl = $('chartTip');
   if (tipEl) tipEl.classList.remove('show');
   const pts = getPoints();
+  const shown = decimatePoints(pts);
   const xc = colOf(state.xKey), yc = colOf(state.yKey);
   const xName = state.xLabel || xc.name + (xc.unit ? ' / ' + xc.unit : '');
   const yName = state.yLabel || yc.name + (yc.unit ? ' / ' + yc.unit : '');
@@ -1974,9 +2084,9 @@ function renderChart() {
   const P = { l: 70, r: 28, t: 28, b: 62 };
   const pw = W - P.l - P.r, ph = H - P.t - P.b;
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
-  let yLo = Math.min(...ys), yHi = Math.max(...ys);
+  let yLo = minOf(ys), yHi = maxOf(ys);
   if (state.chart === 'bar') { yLo = Math.min(0, yLo); yHi = Math.max(0, yHi); }
-  const xd = niceTicks(Math.min(...xs), Math.max(...xs), 6);
+  const xd = niceTicks(minOf(xs), maxOf(xs), 6);
   const yd = niceTicks(yLo, yHi, 5);
   const sx = (x) => P.l + (x - xd.min) / (xd.max - xd.min || 1) * pw;
   const sy = (y) => P.t + ph - (y - yd.min) / (yd.max - yd.min || 1) * ph;
@@ -2018,8 +2128,8 @@ function renderChart() {
   /* bars */
   if (state.chart === 'bar') {
     const y0 = sy(Math.max(yd.min, Math.min(yd.max, 0)));
-    const bw = Math.min(46, (pw / pts.length) * 0.58);
-    pts.forEach((p) => {
+    const bw = Math.min(46, (pw / shown.length) * 0.58);
+    shown.forEach((p) => {
       const x = sx(p.x), y = sy(p.y);
       const ex = state.excluded.has(p.i), out = FIT && FIT.ok && FIT.outliers.includes(p.i);
       const top = Math.min(y, y0), hgt = Math.max(1, Math.abs(y0 - y));
@@ -2030,7 +2140,7 @@ function renderChart() {
 
   /* line */
   if (state.chart === 'line') {
-    const usedPts = pts.filter((p) => !state.excluded.has(p.i)).sort((a, b) => a.x - b.x);
+    const usedPts = shown.filter((p) => !state.excluded.has(p.i)).sort((a, b) => a.x - b.x);
     if (usedPts.length > 1) {
       const poly = usedPts.map((p) => sx(p.x).toFixed(1) + ',' + sy(p.y).toFixed(1)).join(' ');
       g += '<polyline points="' + poly + '" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity=".8"/>';
@@ -2052,7 +2162,7 @@ function renderChart() {
 
   /* points */
   if (state.chart !== 'bar') {
-    pts.forEach((p) => {
+    shown.forEach((p) => {
       const cx = sx(p.x), cy = sy(p.y);
       const ex = state.excluded.has(p.i);
       const out = FIT && FIT.ok && FIT.outliers.includes(p.i);
@@ -2072,7 +2182,7 @@ function renderChart() {
     '<rect width="' + W + '" height="' + H + '" fill="#fff"/>' + g + '</svg>';
 
   ensureChartTip();
-  bindChartInteractions(pts, xc, yc);
+  bindChartInteractions(shown, xc, yc);
 
   /* legend */
   let lg = '';
@@ -2080,6 +2190,7 @@ function renderChart() {
   if (FIT && FIT.ok && FIT.outliers.length) lg += '<span><i class="lg-dot" style="background:#dc2626;"></i>疑似异常点（&gt;2σ）</span>';
   if (state.excluded.size) lg += '<span><i class="lg-dot" style="background:#fff;border:1.5px dashed #9aa4b1;box-sizing:border-box;"></i>已排除（' + state.excluded.size + '）</span>';
   if (showFit && state.chart !== 'bar' && FIT && FIT.ok) lg += '<span><i class="lg-line" style="background:#0f766e;"></i>拟合曲线</span>';
+  if (shown.length < pts.length) lg += '<span>共 ' + pts.length.toLocaleString('en-US') + ' 点，图中抽稀显示 ' + shown.length.toLocaleString('en-US') + ' 点；拟合计入全部数据</span>';
   $('chartLegend').innerHTML = lg;
 }
 
@@ -2203,7 +2314,7 @@ function renderInsight() {
 
   if (state.model === 'linear') {
     bullets.push('斜率 <b>' + fmt(r.coef.a, 4) + '</b>：' + xc.name + '每增加 1 ' + xu + '，' + yc.name + '平均变化 <b>' + fmt(r.coef.a, 4) + (yu ? ' ' + yu : '') + '</b>。');
-    const span = Math.max(...r.used.map((p) => p.y)) - Math.min(...r.used.map((p) => p.y));
+    const span = maxOf(r.used, (p) => p.y) - minOf(r.used, (p) => p.y);
     if (Math.abs(r.coef.b) <= Math.max(span * 0.05, 1e-9)) {
       bullets.push('截距 <b>' + fmt(r.coef.b, 4) + '</b>，接近 0，说明系统误差或背景信号较小，结果较符合正比关系的预期。');
     } else {

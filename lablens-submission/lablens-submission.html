@@ -59,14 +59,14 @@
               <tr><th>指导教师</th><td class="placeholder">请填写；如无，请按赛方要求处理</td></tr>
               <tr><th>联系方式</th><td class="placeholder">请填写</td></tr>
               <tr><th>正式版地址</th><td><a class="url" href="https://37laqxhq9w2ww9fb4s5.traesite.cn/" target="_blank" rel="noopener">https://37laqxhq9w2ww9fb4s5.traesite.cn/</a></td></tr>
-              <tr><th>验收日期</th><td>2026-11-23</td></tr>
+              <tr><th>验收日期</th><td>2026-11-27</td></tr>
             </tbody>
           </table>
         </div>
 
         <h3>可直接复制的作品摘要</h3>
         <div class="copy-box">
-          <p>LabLens 是一款面向基础实验课程的本地实验数据工作台。用户导入 CSV/TXT 数据后，即可完成数据预览、数值列选择、散点图/折线图/柱状图绘制，以及线性、二次和指数模型拟合。系统同步给出模型参数、R²、RMSE、残差和疑似异常点提示；异常点不会被自动删除，用户可排除、恢复并查看完整重算结果。作品还支持双数据集对比、规则式实验解读、图表 PNG 导出、分析报告预览与打印，以及包含数据和视图状态的分享链接。数据默认只在本机浏览器处理，无需注册；分享前明确提示链接内含数据。LabLens 将“数据—图表—拟合—解释—报告”连成可复核链路，帮助学生更高效地完成实验分析，同时保留对异常、模型适用性和结论边界的判断。</p>
+          <p>LabLens 是一款面向基础实验课程的本地实验数据工作台。用户导入或直接粘贴 CSV/TXT 数据后，即可完成数据预览、数值列选择、散点图/折线图/柱状图绘制，以及线性、二次和指数模型拟合。系统同步给出模型参数、R²、RMSE、残差和疑似异常点提示；异常点不会被自动删除，用户可排除、恢复并查看完整重算结果。作品还支持双数据集对比、规则式实验解读、图表 PNG 导出、分析报告预览与打印，以及包含数据和视图状态的分享链接。数据默认只在本机浏览器处理，无需注册；分享前明确提示链接内含数据。LabLens 将“数据—图表—拟合—解释—报告”连成可复核链路，帮助学生更高效地完成实验分析，同时保留对异常、模型适用性和结论边界的判断。</p>
         </div>
 
         <h3>一句话介绍</h3>
@@ -102,8 +102,8 @@
           <div class="card">
             <h3><span class="id">FR-01</span> 数据导入</h3>
             <ul>
-              <li>支持 CSV/TXT 文件选择与拖拽导入。</li>
-              <li>识别 UTF-8、GBK、UTF-16，解析引号、制表符、千分位与引号字段内换行。</li>
+              <li>支持 CSV/TXT 文件选择与拖拽导入，也可把表格文本直接粘贴到页面解析。</li>
+              <li>识别 UTF-8、GBK、UTF-16，解析引号、制表符、千分位与引号字段内换行；粘贴内容支持无表头自动识别。</li>
               <li>至少需要两个数值列；未闭合引号、多余列和超限输入均明确报错。</li>
             </ul>
           </div>
@@ -252,9 +252,9 @@
           </div>
         </div>
         <div class="grid-4">
-          <div class="card stat"><span class="value">29 / 29</span><span class="label">功能与边界自动化检查通过</span></div>
-          <div class="card stat"><span class="value">95 / 95</span><span class="label">DOM 引用解析成功</span></div>
-          <div class="card stat"><span class="value">52 / 52</span><span class="label">内联事件处理器解析成功</span></div>
+          <div class="card stat"><span class="value">33 / 33</span><span class="label">功能与边界自动化检查通过</span></div>
+          <div class="card stat"><span class="value">99 / 99</span><span class="label">DOM 引用解析成功</span></div>
+          <div class="card stat"><span class="value">56 / 56</span><span class="label">内联事件处理器解析成功</span></div>
           <div class="card stat"><span class="value">0</span><span class="label">公网核心旅程控制台脚本错误</span></div>
         </div>
         <div class="callout teal">
@@ -276,7 +276,7 @@
           <div class="card">
             <h3>当前正式版不包含</h3>
             <ul>
-              <li>XLSX/XLS、直接粘贴表格文本导入。</li>
+              <li>XLSX/XLS 文件导入（页面粘贴文本已支持）。</li>
               <li>独立残差图、云端账号、多人在线协作。</li>
               <li>大语言模型生成的实验机理解释。</li>
               <li>本地自动暂存；刷新后需重新导入或通过分享链接恢复。</li>
@@ -285,7 +285,7 @@
           <div class="card">
             <h3>输入与导出限制</h3>
             <ul>
-              <li>单文件上限 8 MB、数据上限 5,000 行；超限会拒绝并提示先精简，不会静默截断。</li>
+              <li>单文件上限 32 MB、数据上限 100,000 行 × 20 列；超限会拒绝并提示先精简，不会静默截断。图表超过 4,000 点时抽稀显示，拟合与统计仍使用全部数据。</li>
               <li>分享文本单元格超过 120 字时明确拒绝，不会悄悄截断。</li>
               <li>PDF 通过浏览器打印能力生成，并非内置二进制 PDF 导出器。</li>
               <li>移动端结论仅覆盖 360/390 px 浏览器窄屏；未宣称真实手机、Safari 或 Firefox 全面兼容。</li>
@@ -294,7 +294,7 @@
         </div>
         <div class="callout warn">
           <span class="callout-title">历史 PRD 口径调整</span>
-          <p>早期 PRD 中的 Excel/粘贴导入、超限确认截断、不含逐行数据的分享和独立残差图，均未按原描述作为正式版成果。提交与答辩统一以本说明书、正式应用和总验收报告为准。</p>
+          <p>早期 PRD 中的 Excel 文件导入、超限确认截断、不含逐行数据的分享和独立残差图，均未按原描述作为正式版成果；其中页面粘贴导入已在正式版实现。提交与答辩统一以本说明书、正式应用和总验收报告为准。</p>
         </div>
       </section>
 
@@ -312,11 +312,11 @@
             <tbody>
               <tr><td>可运行正式版</td><td><code>app/index.html</code></td><td>离线打开、功能复核与源码查验</td><td class="status pass">已就绪</td></tr>
               <tr><td>作品提交说明书</td><td><code>lablens-submission.html</code></td><td>作品简介、创新点、技术与边界</td><td class="status pass">已就绪</td></tr>
-              <tr><td>总验收报告</td><td><code>acceptance.html</code></td><td>29 项检查、需求追溯与公网证据</td><td class="status pass">已就绪</td></tr>
+              <tr><td>总验收报告</td><td><code>acceptance.html</code></td><td>33 项检查、需求追溯与公网证据</td><td class="status pass">已就绪</td></tr>
               <tr><td>演示答辩稿</td><td><code>demo.html</code></td><td>3 分钟讲稿、分镜、检查表与 Q&amp;A</td><td class="status pass">已就绪</td></tr>
               <tr><td>演示与边界数据</td><td><code>examples/*.csv</code></td><td>弹簧、第二组、常量 Y、多行备注复现</td><td class="status pass">已就绪</td></tr>
               <tr><td>真实产品截图</td><td><code>assets/*.jpg</code></td><td>首页、工作台、对比、报告、窄屏证据</td><td class="status pass">已就绪</td></tr>
-              <tr><td>复核脚本与输出</td><td><code>tests/</code></td><td>29 项功能检查、静态结构检查及真实运行结果</td><td class="status pass">已就绪</td></tr>
+              <tr><td>复核脚本与输出</td><td><code>tests/</code></td><td>33 项功能检查、静态结构检查及真实运行结果</td><td class="status pass">已就绪</td></tr>
               <tr><td>演示视频</td><td>按赛方指定方式提交</td><td>可使用演示稿录制</td><td class="status note">待录制</td></tr>
               <tr><td>参赛身份信息</td><td>本页第 01 节</td><td>学校、团队、成员、联系方式</td><td class="status note">请填写</td></tr>
             </tbody>
@@ -346,7 +346,7 @@
     </main>
 
     <footer>
-      <p class="footer-note">材料版本：2026-11-23 · 本说明书以当前正式应用与验收记录为事实来源。团队信息未提供，故未代填。</p>
+      <p class="footer-note">材料版本：2026-11-27 · 本说明书以当前正式应用与验收记录为事实来源。团队信息未提供，故未代填。</p>
       <div class="sources">
         <h2>材料与事实来源</h2>
         <ol>

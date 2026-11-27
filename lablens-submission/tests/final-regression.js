@@ -16,11 +16,11 @@ const ctx = vm.createContext({
   atob: (s) => Buffer.from(s, 'base64').toString('binary')
 });
 vm.runInContext('var $ = () => null; var esc = String; var MODEL_LABEL = {linear:"线性",quad:"二次",exp:"指数"};', ctx);
-vm.runInContext(between('const MAX_ROWS = 5000;', 'function onFilePicked'), ctx);
+vm.runInContext(between('const MAX_ROWS = 100000;', 'function onFilePicked'), ctx);
 vm.runInContext(between('function handleFile(file)', '/* drag & drop */'), ctx);
 vm.runInContext(between('function numericColsOf(ds)', 'function makeView('), ctx);
 vm.runInContext(between('function makeView(ds, numericCols)', 'function loadDataset('), ctx);
-vm.runInContext(between('function fmt(', 'function toast('), ctx);
+vm.runInContext(between('function minOf(', 'function toast('), ctx);
 vm.runInContext(between('function getPoints()', 'function r2Level('), ctx);
 vm.runInContext(between('function b64urlEncode(', 'async function openShare('), ctx);
 vm.runInContext(between('function datasetFromShare(', 'async function initShareFromHash('), ctx);
@@ -82,9 +82,30 @@ test('编码：GBK 中文表头自动识别', () => {
   assert.strictEqual(ctx.decoded.encoding, 'GBK');
   assert(ctx.decoded.text.startsWith('浓度,吸光度'));
 });
-test('CSV：5,001 行触发明确上限', () => {
-  ctx.largeCsv = 'X,Y\n' + Array.from({length:5001}, (_,i) => `${i+1},${(i+1)*2}`).join('\n');
-  assert.throws(() => run('parseTable(largeCsv, "large.csv")'), /超过 5000 行上限/);
+test('CSV：100,001 行触发明确上限', () => {
+  ctx.largeCsv = 'X,Y\n' + Array.from({length:100001}, (_,i) => `${i+1},${(i+1)*2}`).join('\n');
+  assert.throws(() => run('parseTable(largeCsv, "large.csv")'), /超过 100,000 行上限/);
+});
+test('CSV：100,000 行在限内可解析', () => {
+  ctx.hugeCsv = 'X,Y\n' + Array.from({length:100000}, (_,i) => `${i+1},${(i+1)*2}`).join('\n');
+  run('globalThis.huge = parseTable(hugeCsv, "huge.csv")');
+  assert.strictEqual(ctx.huge.rows.length, 100000);
+  assert.strictEqual(ctx.huge.columns.length, 2);
+});
+test('粘贴：无表头的制表符数据自动生成列名', () => {
+  run('globalThis.pasted = parseTable("1\\t2\\n2\\t4\\n3\\t6\\n4\\t8", "粘贴数据", true)');
+  assert.deepStrictEqual(Array.from(ctx.pasted.columns, (c) => c.name), ['列 1', '列 2']);
+  assert.strictEqual(ctx.pasted.rows.length, 4);
+  assert.strictEqual(ctx.pasted.rows[3].c1, 8);
+});
+test('粘贴：带表头的逗号数据按列名解析', () => {
+  run('globalThis.pasted = parseTable("质量,伸长\\n20,1.2\\n40,2.4\\n60,3.6", "粘贴数据", true)');
+  assert.deepStrictEqual(Array.from(ctx.pasted.columns, (c) => c.name), ['质量', '伸长']);
+  assert.strictEqual(ctx.pasted.rows.length, 3);
+  assert.strictEqual(ctx.pasted.xKey, 'c0');
+});
+test('粘贴：只有一列数字时明确报错', () => {
+  assert.throws(() => run('parseTable("20\\n40\\n60", "粘贴数据", true)'), /没有找到可识别的表格结构|至少需要 2 个/);
 });
 test('线性拟合：精确恢复系数', () => {
   run('DATA={rows:[0,1,2,3].map(x=>({x,y:2*x+1}))}; state={xKey:"x",yKey:"y",excluded:new Set()}; globalThis.fit=fitOnce("linear")');

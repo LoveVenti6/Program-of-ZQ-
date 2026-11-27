@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="LabLens 正式版总验收报告：验收基线、29 项自动化检查、静态结构检查、需求追溯、公网与窄屏证据、已知边界和最终结论。">
+  <meta name="description" content="LabLens 正式版总验收报告：验收基线、33 项自动化检查、静态结构检查、需求追溯、公网与窄屏证据、已知边界和最终结论。">
   <title>LabLens · 正式版总验收报告</title>
   <link rel="stylesheet" href="./assets/report.css">
 </head>
@@ -21,11 +21,11 @@
     </nav>
 
     <header class="hero">
-      <span class="eyebrow">FINAL ACCEPTANCE · 2026-11-23</span>
+      <span class="eyebrow">FINAL ACCEPTANCE · 2026-11-27</span>
       <h1>正式版<br>总验收报告</h1>
       <p class="subtitle">用可追溯证据回答三个问题：功能是否可用、计算是否可信、提交口径是否真实。</p>
       <div class="hero-meta">
-        <span class="pill pass">29 项自动化检查通过</span>
+        <span class="pill pass">33 项自动化检查通过</span>
         <span class="pill pass">公网核心旅程通过</span>
         <span class="pill pass">无已知提交阻断项</span>
       </div>
@@ -55,9 +55,9 @@
           <table>
             <thead><tr><th>事项</th><th>早期 PRD 描述</th><th>正式版事实</th><th>验收口径</th></tr></thead>
             <tbody>
-              <tr><td>文件格式</td><td>CSV、XLSX/XLS、粘贴文本</td><td>CSV/TXT 文件导入</td><td>仅承诺并验收 CSV/TXT</td></tr>
+              <tr><td>文件格式</td><td>CSV、XLSX/XLS、粘贴文本</td><td>CSV/TXT 文件导入，并支持页面直接粘贴</td><td>承诺 CSV/TXT 与粘贴文本；不含 XLSX</td></tr>
               <tr><td>预览行数</td><td>默认前 10 行</td><td>默认前 8 行</td><td>按正式版 8 行记录</td></tr>
-              <tr><td>行数超限</td><td>确认后截断至 5,000 行</td><td>明确拒绝并提示先精简</td><td>不得静默或误截断</td></tr>
+              <tr><td>行数超限</td><td>确认后截断至 5,000 行</td><td>超过 100,000 行明确拒绝并提示先精简</td><td>不得静默或误截断</td></tr>
               <tr><td>分享内容</td><td>不含逐行原始数据</td><td>链接包含编码后的数据与完整视图</td><td>以实际行为验收并显示隐私提示</td></tr>
               <tr><td>残差呈现</td><td>独立残差图</td><td>残差数值、异常判定与图上标记</td><td>不宣称存在独立残差图</td></tr>
               <tr><td>解读能力</td><td>自然语言解读</td><td>基于真实计算状态的确定性规则模板</td><td>不宣称接入 LLM</td></tr>
@@ -80,8 +80,10 @@
               <tr><th>验收对象</th><td><code>app/index.html</code>（依赖-free 单文件静态应用）</td></tr>
               <tr><th>公开地址</th><td><a class="url" href="https://37laqxhq9w2ww9fb4s5.traesite.cn/" target="_blank" rel="noopener">https://37laqxhq9w2ww9fb4s5.traesite.cn/</a></td></tr>
               <tr><th>Site ID</th><td><code>37laqxhq9w2ww9fb4s5</code></td></tr>
-              <tr><th>Deployment ID</th><td><code>dep_6b0331baeb690f5f3abae6c6</code></td></tr>
+              <tr><th>Deployment ID</th><td><code>dep_6b090267cc63ae09a75ff648</code></td></tr>
+              <tr><th>部署版本</th><td>V2 · 2026-11-27 重新部署（行数上限与粘贴导入更新）</td></tr>
               <tr><th>部署状态</th><td>Succeeded，公开可见</td></tr>
+              <tr><th>线上一致性</th><td>公开首页与 <code>app/index.html</code> 的 SHA-256 相同</td></tr>
               <tr><th>自动化环境</th><td>Node.js VM 与断言；直接执行正式源码中的解析、拟合、分享和异步处理函数</td></tr>
               <tr><th>浏览器范围</th><td>公开部署核心用户旅程；360 px 与 390 px 浏览器窄屏/iframe 检查</td></tr>
               <tr><th>证据文件</th><td><code>assets/home.jpg</code>、<code>workbench.jpg</code>、<code>compare.jpg</code>、<code>report.jpg</code>、<code>mobile.jpg</code></td></tr>
@@ -108,8 +110,8 @@
         <div class="section-head">
           <span class="section-no">03</span>
           <div>
-            <h2>29 项功能与边界自动化检查</h2>
-            <p>执行结果：<strong>29 checks passed</strong>。以下名称与回归脚本逐项对应。</p>
+            <h2>33 项功能与边界自动化检查</h2>
+            <p>执行结果：<strong>33 checks passed</strong>。以下名称与回归脚本逐项对应。</p>
           </div>
         </div>
         <div class="table-wrap">
@@ -127,7 +129,7 @@
               <tr><td class="num">A09</td><td>数值：Unicode 负号</td><td><code>−1.25</code> 正确转换为 -1.25</td><td class="status pass">通过</td></tr>
               <tr><td class="num">A10</td><td>编码：UTF-16LE 自动识别</td><td>BOM 识别为 UTF-16，表头内容正确</td><td class="status pass">通过</td></tr>
               <tr><td class="num">A11</td><td>编码：GBK 中文表头自动识别</td><td>识别 GBK，正确恢复“浓度,吸光度”</td><td class="status pass">通过</td></tr>
-              <tr><td class="num">A12</td><td>CSV：5,001 行触发上限</td><td>明确提示超过 5,000 行，不自动截断</td><td class="status pass">通过</td></tr>
+              <tr><td class="num">A12</td><td>CSV：100,001 行触发上限</td><td>明确提示超过 100,000 行，不自动截断</td><td class="status pass">通过</td></tr>
               <tr><td class="num">A13</td><td>线性拟合：精确恢复系数</td><td><code>y=2x+1</code> 恢复 a=2、b=1、R²=1</td><td class="status pass">通过</td></tr>
               <tr><td class="num">A14</td><td>二次拟合：精确恢复系数</td><td>恢复 <code>3x²−2x+5</code> 三个系数</td><td class="status pass">通过</td></tr>
               <tr><td class="num">A15</td><td>指数拟合：恢复 a 与 b</td><td><code>1.7·e^(0.4x)</code> 恢复 a=1.7、b=0.4</td><td class="status pass">通过</td></tr>
@@ -145,6 +147,10 @@
               <tr><td class="num">A27</td><td>导入：旧文件回调竞态</td><td>先选 A 后选 B，最终只载入 B</td><td class="status pass">通过</td></tr>
               <tr><td class="num">A28</td><td>导入：无效新文件使旧回调失效</td><td>选择无效 XLSX 后，旧 CSV 回调不覆盖现状</td><td class="status pass">通过</td></tr>
               <tr><td class="num">A29</td><td>分享：旧解压回调竞态</td><td>旧分享解压完成时，不覆盖更新的本地数据</td><td class="status pass">通过</td></tr>
+              <tr><td class="num">A30</td><td>CSV：100,000 行在限内解析</td><td>完整解析 100,000 行 × 2 列，不丢行</td><td class="status pass">通过</td></tr>
+              <tr><td class="num">A31</td><td>粘贴：无表头制表符数据</td><td>自动生成“列 1/列 2”，4 行全部作为数据</td><td class="status pass">通过</td></tr>
+              <tr><td class="num">A32</td><td>粘贴：带表头逗号数据</td><td>按列名解析，默认 X/Y 正确</td><td class="status pass">通过</td></tr>
+              <tr><td class="num">A33</td><td>粘贴：只有一列数字</td><td>明确报错，不进入错误的拟合流程</td><td class="status pass">通过</td></tr>
             </tbody>
           </table>
         </div>
@@ -201,7 +207,7 @@
           <table>
             <thead><tr><th>需求</th><th>正式版验收要点</th><th>主要证据</th><th>结论</th></tr></thead>
             <tbody>
-              <tr><td><strong>FR-01 数据导入</strong></td><td>CSV/TXT、常见编码、表头与数值列、异常输入、5,000 行边界、异步导入竞态</td><td>A01–A12、A27–A28；B01、B08</td><td class="status pass">通过</td></tr>
+              <tr><td><strong>FR-01 数据导入</strong></td><td>CSV/TXT、页面粘贴、常见编码、表头与数值列、异常输入、100,000 行边界、异步导入竞态</td><td>A01–A12、A27–A28、A30–A33；B01、B08</td><td class="status pass">通过</td></tr>
               <tr><td><strong>FR-02 预览与选列</strong></td><td>预览、默认数值列、切换重算、同列 X/Y 防护</td><td>B01、B10</td><td class="status pass">通过</td></tr>
               <tr><td><strong>FR-03 图表可视化</strong></td><td>三种图型、标题与轴、网格和拟合曲线状态保存</td><td>A21、A24；B03、B09</td><td class="status pass">通过</td></tr>
               <tr><td><strong>FR-04 拟合与误差</strong></td><td>三类模型、参数、R²、RMSE、残差、2σ 异常、排除恢复与边界</td><td>A13–A20；B02、B04、B07</td><td class="status pass">通过</td></tr>
@@ -265,22 +271,22 @@
           <div class="card">
             <h3>使用边界</h3>
             <ul class="checklist">
-              <li>支持 CSV/TXT，8 MB、5,000 行上限，超限明确拒绝。</li>
+              <li>支持 CSV/TXT 与页面粘贴，32 MB、100,000 行 × 20 列上限，超限明确拒绝；图表超过 4,000 点抽稀显示，拟合使用全部数据。</li>
               <li>分享链接内含编码数据，应视为数据载体谨慎传播。</li>
               <li>规则解读用于辅助理解，不代替教师审核或实验机理分析。</li>
-              <li>Excel、粘贴导入、独立残差图和 LLM 不属于本次正式版成果。</li>
+              <li>Excel 文件、独立残差图和 LLM 不属于本次正式版成果。</li>
             </ul>
           </div>
         </div>
         <div class="callout teal">
           <span class="callout-title">最终验收签核结论</span>
-          <p><strong>通过（当前正式版功能范围内）。</strong>29 项自动化检查全部通过；75 个唯一 ID、95 个 DOM 引用、52 个内联处理器及 4 个脚本块静态检查通过；公网核心旅程、导出、对比、分享恢复、异常边界与窄屏检查通过。未发现需要阻止本次作品提交的已知功能缺陷。</p>
+          <p><strong>通过（当前正式版功能范围内）。</strong>33 项自动化检查全部通过；78 个唯一 ID、99 个 DOM 引用、56 个内联处理器及 4 个脚本块静态检查通过；公网核心旅程、导出、对比、分享恢复、异常边界与窄屏检查通过。未发现需要阻止本次作品提交的已知功能缺陷。</p>
         </div>
         <div class="table-wrap">
           <table>
             <tbody>
-              <tr><th>验收日期</th><td>2026-11-23</td></tr>
-              <tr><th>产品代码本轮变更</th><td>无；同列 X/Y 经补测确认现有防护有效</td></tr>
+              <tr><th>验收日期</th><td>2026-11-27</td></tr>
+              <tr><th>产品代码本轮变更</th><td>行数上限 5,000 → 100,000、文件上限 8 → 32 MB；新增页面粘贴导入与无表头识别；图表超过 4,000 点抽稀显示，拟合与统计仍用全部数据</td></tr>
               <tr><th>提交前仍需人工完成</td><td>补全参赛身份信息；按赛方最新要求录制视频并核对形式规范</td></tr>
             </tbody>
           </table>
