@@ -107,6 +107,19 @@ test('粘贴：带表头的逗号数据按列名解析', () => {
 test('粘贴：只有一列数字时明确报错', () => {
   assert.throws(() => run('parseTable("20\\n40\\n60", "粘贴数据", true)'), /没有找到可识别的表格结构|至少需要 2 个/);
 });
+test('CSV：50 列可解析并选出默认 X/Y', () => {
+  ctx.wideCsv = Array.from({length:50}, (_, i) => 'h' + (i + 1)).join(',') + '\n' +
+    Array.from({length:4}, (_, r) => Array.from({length:50}, (_, c) => (r + 1) * (c + 1)).join(',')).join('\n');
+  run('globalThis.wide = parseTable(wideCsv, "wide.csv")');
+  assert.strictEqual(ctx.wide.columns.length, 50);
+  assert.strictEqual(ctx.wide.xKey, 'c0');
+  assert.strictEqual(ctx.wide.yKey, 'c1');
+});
+test('CSV：51 列触发明确上限', () => {
+  ctx.tooWideCsv = Array.from({length:51}, (_, i) => 'h' + (i + 1)).join(',') + '\n' +
+    Array.from({length:3}, () => Array.from({length:51}, () => '1').join(',')).join('\n');
+  assert.throws(() => run('parseTable(tooWideCsv, "too-wide.csv")'), /超过 50 列上限/);
+});
 test('线性拟合：精确恢复系数', () => {
   run('DATA={rows:[0,1,2,3].map(x=>({x,y:2*x+1}))}; state={xKey:"x",yKey:"y",excluded:new Set()}; globalThis.fit=fitOnce("linear")');
   assert(ctx.fit.ok);
@@ -182,6 +195,11 @@ test('视图：网格与拟合曲线开关随数据集保存', () => {
     assert.strictEqual(ctx.generatedView.showGrid, false);
     assert.strictEqual(ctx.generatedView.showFit, false);
     console.log('PASS 分享：实际构建链接完整还原关闭的图表开关'); passed++;
+    ctx.bigShare = {v:1, name:'大样本', cols:[['X','',1],['Y','',1]], rows:Array.from({length:5000}, (_, i) => [i + 1, (i + 1) * 2]), view:{x:0,y:1,model:'linear',chart:'scatter',showGrid:true,showFit:true,excluded:[]}};
+    const bigRestored = await vm.runInContext('(async()=>datasetFromShare(await unpackShare(await packShare(bigShare))))()', ctx);
+    assert.strictEqual(bigRestored.rows.length, 5000);
+    assert.strictEqual(bigRestored.rows[4999].c1, 10000);
+    console.log('PASS 分享：5,000 行数据完整往返'); passed++;
     assert.throws(() => vm.runInContext('datasetFromShare({v:1,cols:[],rows:[]})', ctx), /列数/);
     console.log('PASS 分享：畸形数据明确拒绝'); passed++;
     run('DATA={name:"长文本",columns:[{key:"x",name:"X",type:"number"},{key:"y",name:"Y",type:"number"},{key:"note",name:"备注",type:"text"}],rows:[{x:1,y:2,note:"a".repeat(121)},{x:2,y:4,note:"ok"},{x:3,y:6,note:"ok"}]}; state={xKey:"x",yKey:"y",model:"linear",chart:"scatter",excluded:new Set(),xLabel:"",yLabel:""};');

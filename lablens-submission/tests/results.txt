@@ -19,6 +19,8 @@ PASS CSV：100,000 行在限内可解析
 PASS 粘贴：无表头的制表符数据自动生成列名
 PASS 粘贴：带表头的逗号数据按列名解析
 PASS 粘贴：只有一列数字时明确报错
+PASS CSV：50 列可解析并选出默认 X/Y
+PASS CSV：51 列触发明确上限
 PASS 线性拟合：精确恢复系数
 PASS 二次拟合：精确恢复系数
 PASS 指数拟合：恢复 a 与 b
@@ -31,13 +33,14 @@ PASS 视图：网格与拟合曲线开关随数据集保存
 PASS 分享：压缩编码、解码与完整视图还原
 PASS 分享：无压缩支持时使用兼容编码
 PASS 分享：实际构建链接完整还原关闭的图表开关
+PASS 分享：5,000 行数据完整往返
 PASS 分享：畸形数据明确拒绝
 PASS 分享：超长文本明确拒绝而非静默截断
 PASS 导入：旧文件异步回调不会覆盖新数据
 PASS 导入：无效新文件也会使旧读取回调失效
 PASS 分享：旧解压回调不会覆盖更新的本地数据
 
-33 checks passed
+36 checks passed
 
 $ node tests/static-check.js
 78 unique IDs; 99 DOM references resolved
@@ -48,26 +51,26 @@ Script 3 syntax OK
 Script 4 syntax OK
 
 $ sha256sum lablens-mvp/index.html lablens-submission/app/index.html
-1d12e16ebff3bd78a00e602e61bef3036a93d454bd496ea061d6a87642c13847  lablens-mvp/index.html
-1d12e16ebff3bd78a00e602e61bef3036a93d454bd496ea061d6a87642c13847  lablens-submission/app/index.html
+e38759f110d4b87b15e195f919c80ff6bf0678d1e10ff8ca6730aeb03f55acbd  lablens-mvp/index.html
+e38759f110d4b87b15e195f919c80ff6bf0678d1e10ff8ca6730aeb03f55acbd  lablens-submission/app/index.html
 
 本轮产品变更
-行数上限 5,000 → 100,000；文件上限 8 MB → 32 MB。
-新增页面粘贴导入：支持逗号/制表符/分号分隔，无表头时自动生成「列 1、列 2」。
-图表超过 4,000 点时抽稀显示，拟合、R²、RMSE、异常判定仍使用全部数据。
+导入：100,000 行、50 列、32 MB；新增页面粘贴导入（逗号/制表符/分号，无表头自动生成列名）。
+分享：链接上限 500 → 5,000 行；超限提示先精简，不生成残缺链接。
+图表：超过 4,000 点抽稀显示，拟合、R²、RMSE、异常判定仍使用全部数据。
 
 浏览器实测（本地 HTTP，2026-11-27）
-粘贴 6,000 行无表头制表符数据：成功载入，列名为「列 1/列 2」，n=6000/6000，R²=1.0000，RMSE=0.2121。
-图表渲染 3,000 个 SVG 点（步长 2 抽稀），图例显示「共 6,000 点，图中抽稀显示 3,000 点；拟合计入全部数据」。
-控制台无 error/warning。
+粘贴 5,000 行无表头制表符数据：成功载入，n=5000/5000。
+点击“分享链接”：生成 29,993 字符链接，弹窗正常显示长度，无脚本错误。
+此前粘贴 6,000 行数据：图例显示“共 6,000 点，图中抽稀显示 3,000 点；拟合计入全部数据”。
+
+公开部署复核
+Site ID：37laqxhq9w2ww9fb4s5
+Deployment ID：dep_6b090360092c46a24852e8ba（Succeeded）
+公开首页 SHA-256：e38759f110d4b87b15e195f919c80ff6bf0678d1e10ff8ca6730aeb03f55acbd
+包内应用 SHA-256：e38759f110d4b87b15e195f919c80ff6bf0678d1e10ff8ca6730aeb03f55acbd
+两者一致：True
+公开首页包含“≤ 50 列”与“最多支持分享 5,000 行”。
 
 材料静态复核
 三份材料首行标记、zh-CN、title 均通过；本地文件、锚点与字体引用均可解析；未发现模板或本地绝对路径残留。
-
-公开部署复核（2026-11-27）
-Site ID：37laqxhq9w2ww9fb4s5
-Deployment ID：dep_6b090267cc63ae09a75ff648（Succeeded）
-公开首页 SHA-256：1d12e16ebff3bd78a00e602e61bef3036a93d454bd496ea061d6a87642c13847
-包内应用 SHA-256：1d12e16ebff3bd78a00e602e61bef3036a93d454bd496ea061d6a87642c13847
-两者一致：True
-公开首页包含「粘贴数据」入口与「≤ 100,000 行」标识。

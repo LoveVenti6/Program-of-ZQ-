@@ -639,7 +639,7 @@ html{scroll-padding-top:120px;}
       </div>
       <b>拖拽 CSV 到此处，或点击选择</b>
       <small>自动识别表头与数值列 · 支持 UTF-8 / GBK 编码 · 也可直接粘贴</small>
-      <div class="formats"><span class="fmt">.CSV</span><span class="fmt">.TXT</span><span class="fmt">≤ 100,000 行</span><span class="fmt">≤ 20 列</span></div>
+      <div class="formats"><span class="fmt">.CSV</span><span class="fmt">.TXT</span><span class="fmt">≤ 100,000 行</span><span class="fmt">≤ 50 列</span></div>
       <div class="hint">文件仅在本机浏览器中解析，不会上传</div>
     </div>
     <div class="import-status" id="importStatus" role="status" aria-live="polite"></div>
@@ -1021,7 +1021,7 @@ html{scroll-padding-top:120px;}
         <textarea class="share-url" id="shareUrl" readonly placeholder="正在生成…"></textarea>
       </div>
       <div class="share-meta">
-        <span id="shareMeta">当前数据最多支持分享 500 行</span>
+        <span id="shareMeta">当前数据最多支持分享 5,000 行</span>
         <span id="shareSize"></span>
       </div>
     </div>
@@ -1379,8 +1379,9 @@ function setStage(n) {
 
 /* ---------------- CSV ---------------- */
 const MAX_ROWS = 100000;
-const MAX_COLS = 20;
+const MAX_COLS = 50;
 const MAX_BYTES = 32 * 1024 * 1024;
+const MAX_SHARE_ROWS = 5000;
 const MAX_CHART_POINTS = 4000;
 let importSeq = 0;
 
@@ -1502,11 +1503,13 @@ function decodeBuffer(buffer) {
 
 function pickDefaultPair(columns, rows) {
   const nc = columns.filter((c) => c.type === 'number');
+  /* 列很多、行很大时按前 2,000 行抽样打分，避免 50 列 × 100,000 行的两两组合过慢 */
+  const sample = rows.length > 2000 ? rows.slice(0, 2000) : rows;
   let best = null;
   for (let i = 0; i < nc.length; i++) {
     for (let j = i + 1; j < nc.length; j++) {
       let count = 0;
-      rows.forEach((r) => {
+      sample.forEach((r) => {
         if (typeof r[nc[i].key] === 'number' && typeof r[nc[j].key] === 'number') count++;
       });
       if (count >= 3 && (!best || count > best.count)) best = { xKey: nc[i].key, yKey: nc[j].key, count };
@@ -2715,7 +2718,7 @@ function buildSharePayload() {
       x: idx(state.xKey), y: idx(state.yKey), model: state.model, chart: state.chart,
       xLabel: state.xLabel, yLabel: state.yLabel,
       showGrid: state.showGrid !== false, showFit: state.showFit !== false,
-      excluded: [...state.excluded].filter((i) => i < 500)
+      excluded: [...state.excluded].filter((i) => i < MAX_SHARE_ROWS)
     }
   };
 }
@@ -2725,8 +2728,8 @@ let shareLoadSeq = 0;
 
 async function openShare() {
   if (!DATA) { toast('请先载入数据', 'err'); return; }
-  if (DATA.rows.length > 500) {
-    toast('分享链接最多支持 500 行，请先精简数据', 'err');
+  if (DATA.rows.length > MAX_SHARE_ROWS) {
+    toast('分享链接最多支持 ' + MAX_SHARE_ROWS.toLocaleString('en-US') + ' 行，请先精简数据', 'err');
     return;
   }
   const ticket = ++shareSeq;
@@ -2747,7 +2750,7 @@ async function openShare() {
     const url = base + '#s=' + code;
     box.value = url;
     meta.textContent = '数据只编码在链接中，不会上传服务器';
-    size.textContent = url.length.toLocaleString() + ' 字符' + (url.length > 100000 ? ' · 链接较长，部分聊天工具可能截断' : '');
+    size.textContent = url.length.toLocaleString() + ' 字符' + (url.length > 1000000 ? ' · 链接很长，部分浏览器或聊天工具可能无法完整打开' : url.length > 100000 ? ' · 链接较长，部分聊天工具可能截断' : '');
   } catch (e) {
     if (ticket !== shareSeq || DATA !== dataset) return;
     box.value = '';
