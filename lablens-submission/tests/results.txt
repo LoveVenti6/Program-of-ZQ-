@@ -76,3 +76,5 @@ Deployment ID：dep_6b090360092c46a24852e8ba（Succeeded）
 三份材料首行标记、zh-CN、title 均通过；本地文件、锚点与字体引用均可解析；未发现模板或本地绝对路径残留。
 
 2026-11-28 复核：站点域名已变更为 https://lablens.traesite.cn/；匿名访问 HTTP 200，公开首页 SHA-256 与源码一致（e38759f1…）。
+
+2026-11-29 文案修正：粘贴面板提示改为 100,000 行 × 50 列；重新部署 dep_6b0b0784b082c1ea4409b3f6；源码 SHA-256=707e321fb691d7ec687d933d03c39eb2f1889defe2f6a0d1dac2f9b6cb2178b7。
