@@ -74,3 +74,5 @@ Deployment ID：dep_6b090360092c46a24852e8ba（Succeeded）
 
 材料静态复核
 三份材料首行标记、zh-CN、title 均通过；本地文件、锚点与字体引用均可解析；未发现模板或本地绝对路径残留。
+
+2026-11-28 复核：站点域名已变更为 https://lablens.traesite.cn/；匿名访问 HTTP 200，公开首页 SHA-256 与源码一致（e38759f1…）。
